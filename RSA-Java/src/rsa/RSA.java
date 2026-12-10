@@ -7,19 +7,7 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Scanner;
 
-/**
- * Algorithme RSA (version pédagogique).
- *
- *  - Clé PUBLIQUE  (e, n) : sert à CHIFFRER   ->  c = m^e mod n
- *  - Clé PRIVÉE    (d, n) : sert à DÉCHIFFRER ->  m = c^d mod n
- *
- * Génération :
- *  1. choisir deux grands nombres premiers p et q
- *  2. n = p * q
- *  3. phi(n) = (p - 1) * (q - 1)
- *  4. e = 65537, premier avec phi(n)
- *  5. d = inverse de e modulo phi(n)   (e * d ≡ 1 mod phi(n))
- */
+// RSA : clé publique (e, n) pour chiffrer, clé privée (d, n) pour déchiffrer
 public class RSA {
 
     public static final BigInteger E_STANDARD = BigInteger.valueOf(65537);
@@ -35,41 +23,37 @@ public class RSA {
         this.d = d;
     }
 
-    /** Génère une paire de clés de la taille demandée (512, 1024, 2048 bits...). */
+    // Crée les deux clés
     public static RSA genererCles(int bits) {
         BigInteger p, q, phi;
         do {
-            p = BigInteger.probablePrime(bits / 2, ALEA);
+            p = BigInteger.probablePrime(bits / 2, ALEA);      // 2 nombres premiers
             q = BigInteger.probablePrime(bits - bits / 2, ALEA);
-            phi = p.subtract(BigInteger.ONE).multiply(q.subtract(BigInteger.ONE));
+            phi = p.subtract(BigInteger.ONE).multiply(q.subtract(BigInteger.ONE)); // phi = (p-1)(q-1)
         } while (p.equals(q) || !phi.gcd(E_STANDARD).equals(BigInteger.ONE));
 
-        BigInteger n = p.multiply(q);
-        BigInteger d = E_STANDARD.modInverse(phi);
+        BigInteger n = p.multiply(q);                  // n = p * q
+        BigInteger d = E_STANDARD.modInverse(phi);     // d * e = 1 (mod phi)
         return new RSA(n, E_STANDARD, d);
     }
 
-    /** Nombre d'octets de message par bloc (le bloc doit rester plus petit que n). */
+    // Taille d'un morceau de message (il doit être plus petit que n)
     private static int tailleBloc(BigInteger n) {
         int t = (n.bitLength() - 1) / 8 - 1;
         if (t < 1) throw new IllegalArgumentException("Le modulo n est trop petit.");
         return t;
     }
 
-    /**
-     * Chiffre un texte avec la clé PUBLIQUE (e, n).
-     * Le texte est découpé en blocs ; chaque bloc chiffré est écrit en Base64,
-     * séparé par un espace.
-     */
+    // Chiffre le texte avec la clé publique (e, n)
     public static String chiffrerTexte(String texte, BigInteger e, BigInteger n) {
         if (texte == null || texte.isEmpty()) throw new IllegalArgumentException("Le message est vide.");
-        byte[] octets = texte.getBytes(StandardCharsets.UTF_8);
+        byte[] octets = texte.getBytes(StandardCharsets.UTF_8); // texte -> octets
         int t = tailleBloc(n);
         StringBuilder resultat = new StringBuilder();
 
-        for (int i = 0; i < octets.length; i += t) {
+        for (int i = 0; i < octets.length; i += t) {       // morceau par morceau
             int longueur = Math.min(t, octets.length - i);
-            // On ajoute un octet 0x01 devant pour garder les zéros de tête du bloc
+            // on ajoute un 1 devant pour ne pas perdre les zéros du début
             byte[] bloc = new byte[longueur + 1];
             bloc[0] = 1;
             System.arraycopy(octets, i, bloc, 1, longueur);
@@ -83,7 +67,7 @@ public class RSA {
         return resultat.toString();
     }
 
-    /** Déchiffre un texte avec la clé PRIVÉE (d, n). */
+    // Déchiffre le texte avec la clé privée (d, n)
     public static String dechiffrerTexte(String chiffre, BigInteger d, BigInteger n) {
         if (chiffre == null || chiffre.trim().isEmpty()) throw new IllegalArgumentException("Le texte chiffré est vide.");
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();
@@ -106,7 +90,7 @@ public class RSA {
         return new String(sortie.toByteArray(), StandardCharsets.UTF_8);
     }
 
-    /** Petit programme en console pour tester RSA sans interface. */
+    // Test en console (sans interface)
     public static void main(String[] args) {
         Scanner sc = new Scanner(System.in);
         System.out.println("=== RSA en console ===");
