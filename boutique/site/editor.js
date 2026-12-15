@@ -12,19 +12,33 @@
   const CATS = { haut: "Haut", bas: "Bas", robe: "Robe", veste: "Veste", chaussures: "Chaussures" };
   const TYPES = { tee: "T-shirt", knit: "Pull / maille", hoodie: "Hoodie", jacket: "Veste", pants: "Pantalon", cargo: "Cargo", dress: "Robe", skirt: "Jupe", shoes: "Chaussures" };
 
-  const b = new URLSearchParams(location.search).get("b");
-  if (b) $("#seeSite").href = "index.html?b=" + encodeURIComponent(b);
+  const root = $("#editor");
+
+  // Les pages intégrées refusent confirm() : on demande un 2e appui sur le même bouton.
+  function confirmTap(btn, label, fn) {
+    if (btn.dataset.armed) { fn(); return; }
+    const before = btn.textContent;
+    btn.dataset.armed = "1"; btn.textContent = label;
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = before; } }, 3500);
+  }
+  function toast(msg) {
+    const t = $("#toast"); t.textContent = msg; t.classList.add("on");
+    clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), msg.length > 20 ? 2600 : 900);
+  }
 
   let saveTimer;
   function save(now) {
     clearTimeout(saveTimer);
-    const run = () => { if (Store.save(data)) { const t = $("#toast"); t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 900); } };
+    const run = () => {
+      if (Store.save(data)) toast("Enregistré");
+      else toast("Mémoire du téléphone pleine : retirez quelques photos (le vrai site les enverra au serveur).");
+    };
     now ? run() : (saveTimer = setTimeout(run, 450));
   }
 
-  $$(".tabs button").forEach((btn) => btn.addEventListener("click", () => {
+  $$(".tabs button", root).forEach((btn) => btn.addEventListener("click", () => {
     tab = btn.dataset.tab; openId = null; pinTarget = null;
-    $$(".tabs button").forEach((x) => x.classList.toggle("on", x === btn));
+    $$(".tabs button", root).forEach((x) => x.classList.toggle("on", x === btn));
     render();
   }));
 
@@ -32,6 +46,7 @@
     $("#shopLabel").textContent = data.shop.name;
     if (tab === "items") renderItems();
     else if (tab === "outfits") renderOutfits();
+    else if (tab === "photos") renderPhotos();
     else renderShop();
   }
 
@@ -95,6 +110,7 @@
           <button class="link-btn" data-act="addColor">+ Ajouter une couleur</button>
         </div>
         <button class="toggle ${it.isNew ? "" : "off"}" data-act="isNew"><i></i>Badge « Nouveau »</button>
+        <p class="ed-note" style="margin:0">Rupture de stock ? Utilisez plutôt l'interrupteur « En vente » : l'article revient d'un geste.</p>
         <button class="link-btn danger" data-act="delete">Supprimer l'article</button>
       </div>` : ""}
     </div>`;
@@ -136,13 +152,14 @@
     });
     $('[data-act="addColor"]', el).addEventListener("click", () => { (it.colors = it.colors || []).push({ name: "", hex: "#888888" }); save(true); rerender(); });
     $('[data-act="isNew"]', el).addEventListener("click", () => { it.isNew = !it.isNew; save(true); rerender(); });
-    $('[data-act="delete"]', el).addEventListener("click", () => {
+    $('[data-act="delete"]', el).addEventListener("click", (ev) => {
       const used = data.outfits.filter((o) => o.items.includes(it.id));
-      if (!confirm(`Supprimer « ${it.name || "cet article"} » ?${used.length ? `\nIl sera aussi retiré de ${used.length} tenue(s).` : ""}\n(Pour une rupture de stock, utilisez plutôt l'interrupteur « Épuisé ».)`)) return;
+      confirmTap(ev.currentTarget, `Toucher encore pour supprimer${used.length ? ` (retiré aussi de ${used.length} tenue${used.length > 1 ? "s" : ""})` : ""}`, () => {
       data.items = data.items.filter((x) => x !== it);
       data.outfits.forEach((o) => { o.items = o.items.filter((id) => id !== it.id); if (o.main === it.id) o.main = o.items[0]; if (o.pins) delete o.pins[it.id]; });
       data.outfits = data.outfits.filter((o) => o.items.length);
       openId = null; save(true); renderItems();
+      });
     });
   }
 
@@ -223,10 +240,9 @@
       pinTarget = o.items.find((id) => !o.pins[id]) || pinTarget;
       save(true); rerender();
     });
-    $('[data-act="delete"]', el).addEventListener("click", () => {
-      if (!confirm(`Supprimer la tenue « ${o.title} » ? (les articles restent en vente)`)) return;
+    $('[data-act="delete"]', el).addEventListener("click", (ev) => confirmTap(ev.currentTarget, "Toucher encore pour supprimer (les articles restent en vente)", () => {
       data.outfits = data.outfits.filter((x) => x !== o); openId = null; save(true); renderOutfits();
-    });
+    }));
   }
 
   // ================= boutique =================
@@ -241,8 +257,7 @@
         <label class="field"><span>Instagram</span><input data-s="instagram" value="${esc(s.instagram)}" placeholder="@maboutique"></label>
       </div>
       <label class="field"><span>Numéro WhatsApp des commandes</span><input data-s="whatsapp" type="tel" inputmode="tel" value="${esc(s.whatsapp)}" placeholder="0555 12 34 56"></label>
-      <a class="btn ghost" href="fiche-photo.html" style="text-align:center;text-decoration:none">Comment prendre mes photos</a>
-      <button class="btn ghost" data-act="export">Exporter la boutique (fichier)</button>
+      <button class="btn ghost" data-act="export">Copier les données de la boutique</button>
       <button class="link-btn danger" data-act="reset">Revenir à la boutique d'exemple</button>
     </div></div></div>`;
     $$("[data-s]", $("#panel")).forEach((inp) => inp.addEventListener("input", () => {
@@ -252,16 +267,37 @@
       else s[k] = inp.value;
       $("#shopLabel").textContent = s.name; save();
     }));
-    $('[data-act="export"]').addEventListener("click", () => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-      a.download = (data.shop.id || "boutique") + ".json"; a.click();
+    $('[data-act="export"]').addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText(JSON.stringify(data, null, 2)); toast("Données copiées"); }
+      catch { toast("Copie refusée par le navigateur"); }
     });
-    $('[data-act="reset"]').addEventListener("click", () => {
-      if (!confirm("Effacer vos changements et revenir à la boutique d'exemple ?")) return;
-      Store.reset(); data = Store.load(); render();
-    });
+    $('[data-act="reset"]').addEventListener("click", (ev) => confirmTap(ev.currentTarget, "Toucher encore pour tout effacer", () => {
+      Store.reset(); data = Store.load(); render(); toast("Boutique d'exemple rétablie");
+    }));
   }
 
-  render();
+  // ================= fiche photo =================
+  const STEPS = [
+    ["Sur un cintre", "Accrochez le vêtement à un mur, une porte ou un portant. Pas à plat sur un lit."],
+    ["Fond uni", "Un mur blanc, beige ou gris, sans meubles ni autres vêtements derrière."],
+    ["De face, en entier", "Tout le vêtement dans la photo, rien de coupé, avec un peu d'espace autour."],
+    ["Lumière du jour, sans flash", "Près d'une fenêtre, en journée. Le flash change les couleurs."],
+    ["Téléphone droit", "À hauteur du milieu du vêtement, en mode portrait (vertical)."],
+    ["Une 2e photo si possible", "De dos ou de profil : la vidéo où le vêtement tourne sera plus fidèle."],
+  ];
+  function renderPhotos() {
+    $("#fab").innerHTML = "";
+    $("#panel").innerHTML = `<div class="guide">
+      <h2>Comment prendre mes photos</h2>
+      <p class="ed-note">1 minute par article. Plus la photo est propre, plus la retouche IA est fidèle au vrai vêtement.</p>
+      <ol class="steps">${STEPS.map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join("")}</ol>
+      <div class="pair">
+        <div class="yes"><b>✓ Oui</b><ul><li>vêtement repassé</li><li>étiquettes cachées</li><li>couleur fidèle</li></ul></div>
+        <div class="no"><b>✗ Non</b><ul><li>reflets, ombres fortes</li><li>photo floue ou penchée</li><li>main ou personne dans l'image</li></ul></div>
+      </div>
+      <p class="ed-note">Après la retouche, vous voyez toujours <b>l'avant et l'après</b>. Si l'IA a changé un détail (logo, couleur, poche), vous refaites ou vous gardez votre photo d'origine.</p>
+    </div>`;
+  }
+
+  window.EditorApp = { refresh() { data = Store.load(); render(); } };
 })();

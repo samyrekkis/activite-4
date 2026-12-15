@@ -45,7 +45,7 @@ main { max-width: 980px; margin: 0 auto; padding: 14px 0 10px; }
 .chip.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
 
 .badge { position: absolute; top: 8px; inset-inline-start: 8px; background: var(--ink); color: var(--paper); font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding: 3px 7px; border-radius: 3px; z-index: 2; }
-.btn { display: block; width: 100%; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: 999px; padding: 13px 18px; font-size: 15px; min-height: 48px; }
+.btn { display: block; width: 100%; text-align: center; text-decoration: none; border: 1px solid var(--ink); background: var(--ink); color: var(--paper); border-radius: 999px; padding: 13px 18px; font-size: 15px; min-height: 48px; }
 .btn.ghost { background: transparent; color: var(--ink); width: auto; display: inline-block; padding: 10px 22px; min-height: 44px; }
 .btn.wa { background: var(--wa); border-color: var(--wa); }
 
@@ -208,3 +208,16 @@ main { max-width: 980px; margin: 0 auto; padding: 14px 0 10px; }
 .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 999px; font-size: 13.5px; z-index: 60; opacity: 0; transition: .25s; pointer-events: none; }
 .toast.on { opacity: 1; }
 .ed-note { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+
+/* fiche photo (onglet Photos de l'éditeur) */
+.guide h2 { font: 400 26px/1.1 var(--serif); margin: 6px 0 4px; }
+.steps { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+.steps li { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 12px 54px; position: relative; counter-increment: s; }
+.steps li::before { content: counter(s); position: absolute; left: 14px; top: 12px; width: 28px; height: 28px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 13px; }
+.steps b { display: block; font-weight: 500; }
+.steps span { color: var(--muted); font-size: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.pair div { border-radius: 10px; padding: 12px; font-size: 13.5px; }
+.pair .yes { background: #e4f1e8; } .pair .no { background: #f6e6e1; }
+.pair b { display: block; margin-bottom: 4px; }
+.pair ul { margin: 0; padding-inline-start: 18px; }

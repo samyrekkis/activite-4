@@ -11,9 +11,9 @@ Un site par boutique où les **articles** remplacent les plats de la carte. Le g
 | Tenues : un point par pièce → fiche de l'article seul ; « Prendre toute la tenue » | `site/client.js` | marche |
 | Commande WhatsApp (article seul ou tenue complète, avec les tailles) | `site/client.js` | marche (numéro à saisir dans l'éditeur) |
 | FR / عربي / EN, avec le site en RTL pour l'arabe | `site/i18n.js` | marche |
-| Éditeur du gérant : photo, prix, tailles, couleurs, **épuisé** (global ou par taille) | `site/editeur.html`, `site/editor.js` | marche (enregistré dans le navigateur) |
+| Éditeur du gérant : photo, prix, tailles, couleurs, **épuisé** (global ou par taille) | `site/index.html#gerant`, `site/editor.js` | marche (enregistré dans le navigateur) |
 | Éditeur de tenues : pièces, pièce principale ★, photo portée + placement des points | `site/editor.js` | marche |
-| Fiche photo pour le gérant | `site/fiche-photo.html` | prête |
+| Fiche photo pour le gérant | onglet Photos de l'éditeur | prête |
 | Circuit photo IA : studio (Gemini) → détourage (rembg) → vidéo qui tourne (Veo) | `pipeline/photo-ia.mjs` | détourage testé ; Gemini et Veo **non testés** (pas de clé dans la session cloud) |
 
 ## Règles de stock
@@ -27,11 +27,12 @@ Un site par boutique où les **articles** remplacent les plats de la carte. Le g
 
 ```bash
 cd boutique/site && python3 -m http.server 8765
-# client : http://localhost:8765/   gérant : http://localhost:8765/editeur.html
+# client : http://localhost:8765/   gérant : http://localhost:8765/#gerant
 # plusieurs boutiques : ?b=<id> (ex. index.html?b=boutique-kouba)
 ```
 
-Ouvrir le site et l'éditeur dans deux onglets : le site suit les changements du gérant en direct.
+Le site et l'espace gérant sont dans la même page (`#gerant`), et le site suit les changements du gérant en direct, même dans un autre onglet.
+Les pages intégrées (claude.ai) refusent `confirm()`, les téléchargements et `window.open` : les suppressions demandent un 2e appui, l'export copie les données, et les boutons WhatsApp sont de vrais liens.
 
 ## Circuit photo IA
 

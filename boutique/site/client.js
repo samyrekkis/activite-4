@@ -10,8 +10,6 @@
   let view = "rail";
   let railCat = "all";
   let allCat = "all";
-  const qs = new URLSearchParams(location.search);
-  if (qs.get("b")) $("#editLink").href = "editeur.html?b=" + encodeURIComponent(qs.get("b"));
 
   const T = () => window.I18N[lang];
   const sold = () => data.items.filter(Store.available);
@@ -20,7 +18,7 @@
   function applyLang() {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    $$("[data-t]").forEach((el) => { el.textContent = T()[el.dataset.t]; });
+    $$("#client [data-t]").forEach((el) => { el.textContent = T()[el.dataset.t]; });
     $$(".langs button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
     const tag = data.shop.tagline;
     $("#shopName").textContent = data.shop.name;
@@ -36,11 +34,11 @@
   // ---------- onglets ----------
   function show(v) {
     view = v;
-    $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
+    $$("#client .tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
     $$(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
     if (v === "rail") requestAnimationFrame(updateRail);
   }
-  $$(".tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
+  $$("#client .tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
 
   function chips(el, current, onPick) {
     const cats = ["all", ...new Set(sold().map((i) => i.cat))];
@@ -161,12 +159,10 @@
   $$("[data-close]").forEach((el) => el.addEventListener("click", closeSheet));
   document.addEventListener("keydown", (e) => e.key === "Escape" && closeSheet());
 
-  function whatsapp(text) {
+  // Lien WhatsApp réel (les pages intégrées refusent window.open) : l'adresse suit les choix du client.
+  function waHref(text) {
     const num = String(data.shop.whatsapp || "").replace(/\D/g, "");
-    const a = document.createElement("a");
-    a.href = `https://wa.me/${num}?text=${encodeURIComponent(text.replace(/[\u2066\u2069]/g, ""))}`;
-    a.target = "_blank"; a.rel = "noopener";
-    document.body.appendChild(a); a.click(); a.remove();
+    return `https://wa.me/${num}?text=${encodeURIComponent(text.replace(/[\u2066\u2069]/g, ""))}`;
   }
 
   function openItem(id) {
@@ -187,7 +183,7 @@
           <div class="swatches">${it.colors.map((c, n) => `<button class="swatch ${n ? "" : "on"}" data-n="${n}" style="--c:${c.hex}" aria-label="${esc(c.name)}"></button>`).join("")}</div>` : ""}
         ${it.sizes && it.sizes.length ? `<div class="label">${esc(T().size)}</div>
           <div class="sizes">${it.sizes.map((z) => `<button class="size" data-s="${esc(z.s)}" ${z.ok ? "" : "disabled"}>${esc(z.s)}</button>`).join("")}</div>` : ""}
-        <button class="btn wa" id="orderBtn">${esc(T().order)}</button>
+        <a class="btn wa" id="orderBtn" target="_blank" rel="noopener">${esc(T().order)}</a>
         ${looks.length ? `<div class="label">${esc(T().inOutfits)}</div>
           <div class="mini-looks">${looks.map((o) => `<button data-o="${o.id}">${lookHTML(o, Store.outfitState(data, o))}<span>${esc(o.title)}</span></button>`).join("")}</div>` : ""}
       </div>`);
@@ -213,26 +209,32 @@
     if (spin) setTimeout(() => { spin.style.transition = "transform .9s cubic-bezier(.3,.7,.2,1)"; spin.style.transform = "rotateY(-28deg)";
       setTimeout(() => { spin.style.transform = "rotateY(0deg)"; setTimeout(() => (spin.style.transition = ""), 900); }, 700); }, 250);
 
+    const orderBtn = $("#orderBtn");
+    const needsSize = it.sizes && it.sizes.length;
+    const updateOrder = () => {
+      const col = it.colors && it.colors[colorIdx] ? it.colors[colorIdx].name : "-";
+      orderBtn.href = waHref(T().msgItem(it.name, col, size || "-", Store.price(data, it.price)));
+    };
+    updateOrder();
     $$(".swatch").forEach((b) => b.addEventListener("click", () => {
       colorIdx = Number(b.dataset.n);
       $$(".swatch").forEach((x) => x.classList.toggle("on", x === b));
       $("#colorName").textContent = it.colors[colorIdx].name;
       if (spin && !it.photo) { $(".front", spin).innerHTML = Store.visual(it, "front", colorIdx); $(".back", spin).innerHTML = Store.visual(it, "back", colorIdx); }
+      updateOrder();
     }));
     $$(".size").forEach((b) => b.addEventListener("click", () => {
       size = b.dataset.s;
       $$(".size").forEach((x) => x.classList.toggle("on", x === b));
+      updateOrder();
     }));
-    $("#orderBtn").addEventListener("click", () => {
-      const needsSize = it.sizes && it.sizes.length;
+    orderBtn.addEventListener("click", (e) => {
       if (needsSize && !size) {
+        e.preventDefault();
         const s = $(".sizes"); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake");
-        $("#orderBtn").textContent = T().pickSize;
-        setTimeout(() => ($("#orderBtn").textContent = T().order), 1400);
-        return;
+        orderBtn.textContent = T().pickSize;
+        setTimeout(() => (orderBtn.textContent = T().order), 1400);
       }
-      const col = it.colors && it.colors[colorIdx] ? it.colors[colorIdx].name : "-";
-      whatsapp(T().msgItem(it.name, col, size || "-", Store.price(data, it.price)));
     });
     $$(".mini-looks button").forEach((b) => b.addEventListener("click", () => {
       closeSheet(); show("outfits");
@@ -261,21 +263,26 @@
           }).join("")}
         </ul>
         <div class="row total"><span>${esc(T().total)}</span><b>${Store.price(data, okPieces.reduce((s, p) => s + Number(p.price || 0), 0))}</b></div>
-        <button class="btn wa" id="orderAll">${esc(T().order)}</button>
+        <a class="btn wa" id="orderAll" target="_blank" rel="noopener">${esc(T().order)}</a>
       </div>`);
+    const orderAll = $("#orderAll");
+    const updateAll = () => {
+      const sum = Store.price(data, okPieces.reduce((s, p) => s + Number(p.price || 0), 0));
+      const lines = okPieces.map((p) => `• ${p.name}${picks[p.id] ? ` (${T().size} ${picks[p.id]})` : ""} : ${Store.price(data, p.price)}`);
+      orderAll.href = waHref([T().msgOutfit(o.title), ...lines, `${T().total} : ${sum}`].join("\n"));
+    };
+    updateAll();
     $$(".pieces .sizes").forEach((box) => $$(".size", box).forEach((b) => b.addEventListener("click", () => {
       picks[box.dataset.p] = b.dataset.s;
       $$(".size", box).forEach((x) => x.classList.toggle("on", x === b));
+      updateAll();
     })));
     $$(".pieces .thumb").forEach((b) => b.addEventListener("click", () => { closeSheet(); setTimeout(() => openItem(b.dataset.id), 280); }));
-    $("#orderAll").addEventListener("click", () => {
+    orderAll.addEventListener("click", (e) => {
       const missing = okPieces.filter((p) => p.sizes && p.sizes.length && !picks[p.id]);
-      if (missing.length) {
-        missing.forEach((p) => { const s = $(`.sizes[data-p="${p.id}"]`); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake"); });
-        return;
-      }
-      const lines = okPieces.map((p) => `• ${p.name}${picks[p.id] ? ` (${T().size} ${picks[p.id]})` : ""} : ${Store.price(data, p.price)}`);
-      whatsapp([T().msgOutfit(o.title), ...lines, `${T().total} : ${Store.price(data, okPieces.reduce((s, p) => s + Number(p.price || 0), 0))}`].join("\n"));
+      if (!missing.length) return;
+      e.preventDefault();
+      missing.forEach((p) => { const s = $(`.sizes[data-p="${p.id}"]`); s.classList.remove("shake"); void s.offsetWidth; s.classList.add("shake"); });
     });
   }
 
@@ -286,7 +293,8 @@
     renderRail(); renderOutfits(); renderGrid();
     show(view);
   }
-  // Le gérant modifie la boutique dans un autre onglet : le site suit en direct.
-  window.addEventListener("storage", (e) => { if (e.key === Store.key) { data = Store.load(); renderAll(); } });
-  renderAll();
+  // Le gérant modifie la boutique (ici ou dans un autre onglet) : le site suit en direct.
+  const refresh = () => { data = Store.load(); renderAll(); };
+  window.addEventListener("storage", (e) => { if (e.key === Store.key) refresh(); });
+  window.ClientApp = { refresh };
 })();

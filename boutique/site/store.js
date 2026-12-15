@@ -21,8 +21,7 @@
         localStorage.setItem(KEY, JSON.stringify(data));
         return true;
       } catch (e) {
-        alert("Mémoire du navigateur pleine : retirez quelques photos (le vrai site les enverra au serveur).");
-        return false;
+        return false; // mémoire du navigateur pleine : l'éditeur prévient le gérant
       }
     },
     reset() { localStorage.removeItem(KEY); },

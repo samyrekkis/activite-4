@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Boutique · prototype</title>
+<meta name="claude:search" content="Prototype de site pour une boutique de vêtements : un portant animé où les vêtements sur cintres tournent quand on fait glisser, des tenues avec un point sur chaque pièce, une fiche article avec tailles et commande WhatsApp, en français, arabe et anglais. Un espace gérant permet d'ajouter des articles en photo, de marquer une rupture de stock et de composer des tenues.">
 <link rel="stylesheet" href="app.css">
 </head>
-<body class="client">
+<body>
+<div id="client">
 <header class="top">
   <div class="brand">
     <b id="shopName"></b>
@@ -58,12 +60,45 @@
   </div>
 </div>
 
-<a class="edit-link" href="editeur.html" id="editLink">Espace gérant</a>
+<a class="edit-link" href="#gerant" id="editLink">Espace gérant</a>
+</div>
+
+<div id="editor" class="editor" hidden>
+<header class="top">
+  <div class="brand"><b>Espace gérant</b><small id="shopLabel"></small></div>
+  <a class="btn ghost" id="seeSite" href="#">Voir le site</a>
+</header>
+<nav class="tabs">
+  <button data-tab="items" class="on">Articles</button>
+  <button data-tab="outfits">Tenues</button>
+  <button data-tab="photos">Photos</button>
+  <button data-tab="shop">Boutique</button>
+</nav>
+<main id="panel"></main>
+<div id="fab"></div>
+<div class="toast" id="toast">Enregistré</div>
+
+</div>
 
 <script src="garments.js"></script>
 <script src="data/demo.js"></script>
 <script src="i18n.js"></script>
 <script src="store.js"></script>
 <script src="client.js"></script>
+<script src="editor.js"></script>
+<script>
+{
+  // #gerant ouvre l'espace gérant, sinon le site client.
+  const route = () => {
+    const gerant = location.hash === "#gerant";
+    document.getElementById("editor").hidden = !gerant;
+    document.getElementById("client").hidden = gerant;
+    (gerant ? window.EditorApp : window.ClientApp).refresh();
+    window.scrollTo(0, 0);
+  };
+  window.addEventListener("hashchange", route);
+  route();
+}
+</script>
 </body>
 </html>
