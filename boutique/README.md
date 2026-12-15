@@ -56,3 +56,18 @@ Clé : `GEMINI_API_KEY` dans le `.env` à la racine du dépôt. Les noms de mod�
 2. Brancher sur le Worker Cloudflare de Carta 3D : stockage par boutique, photos envoyées au serveur au lieu du navigateur, traitement IA lancé depuis l'éditeur avec l'écran avant/après, chatbot, suivi des démos.
 3. Traduction automatique des noms et de la phrase d'accueil (comme la carte en arabe de Carta 3D).
 4. Boutiques pilotes, puis liste de prospection (comme `contacts-trouves.json`).
+
+## Une boutique réelle
+
+```bash
+cd boutique
+python3 -I shops/<boutique>/prepare.py <captures> shops/<boutique>/img   # photos (hors git : dépôt public)
+node build.mjs <boutique>                                                # → dist/<boutique>/
+```
+
+`shops/<boutique>/data.js` décrit la boutique : nom, Instagram, bandeau (`cover`), couleurs et police (`theme`), articles et tenues.
+Une tenue avec `photo` utilise les `pins` (position 0 à 1 de chaque pièce sur la photo).
+Un article sans `price` affiche « Prix en message » : le message WhatsApp demande alors le prix.
+Un article sans `cutout: true` est une photo rectangulaire, accrochée au portant par une pince ; une photo détourée par le circuit IA est accrochée au cintre.
+
+Première boutique : **TCHIKI** (`shops/tchiki/`), faite à partir de ses publications Instagram. Ni prix ni tailles dans ses posts, donc aucun n'est inventé.

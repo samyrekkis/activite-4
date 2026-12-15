@@ -3,7 +3,7 @@
 // Cloudflare de Carta 3D gardera la même structure (une clé par boutique).
 (function () {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const KEY = "boutique:" + ((new URLSearchParams(location.search).get("b")) || "demo");
+  const KEY = "boutique:" + ((new URLSearchParams(location.search).get("b")) || (window.BOUTIQUE_DEMO && window.BOUTIQUE_DEMO.shop.id) || "demo");
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
@@ -67,7 +67,8 @@
     // Image d'un article : la photo du gérant si elle existe, sinon la silhouette dessinée.
     visual(item, side = "front", colorIdx = 0) {
       const photo = side === "back" ? item.photoBack || item.photo : item.photo;
-      if (photo) return `<img src="${photo}" alt="" draggable="false" class="${side === "back" && !item.photoBack ? "mirror" : ""}">`;
+      // cutout : photo détourée (circuit IA) ; sinon photo rectangulaire telle que prise par le gérant.
+      if (photo) return `<img src="${photo}" alt="" draggable="false" class="${item.cutout ? (side === "back" && !item.photoBack ? "mirror" : "") : "rect"}">`;
       const col = (item.colors && item.colors[colorIdx]) || { hex: "#cccccc" };
       return window.garmentSVG(item.type, col.hex, side);
     },
@@ -118,7 +119,13 @@
         aria-label="${esc(p.name)}"><span class="pin-label">${esc(p.name)}${gone ? " · " + esc(soldOutLabel) : ""}</span></button>`;
     },
 
+    // Prix d'un ensemble d'articles ; null si l'un d'eux n'a pas de prix affiché.
+    total(pieces) {
+      return pieces.some((p) => p.price == null || p.price === "") ? null : pieces.reduce((s, p) => s + Number(p.price), 0);
+    },
+    ask: "Prix en message",
     price(data, n) {
+      if (n == null || n === "") return Store.ask;
       // \u2066…\u2069 : isole le prix pour qu'il ne se retourne pas dans le texte arabe.
       return "\u2066" + Number(n || 0).toLocaleString("fr-FR").replace(/\u202f|\u00a0/g, " ") + " " + (data.shop.currency || "DA") + "\u2069";
     },

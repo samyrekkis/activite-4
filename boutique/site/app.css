@@ -23,7 +23,7 @@ img { display: block; }
 
 /* ---------- en-tête ---------- */
 .top { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 8px; max-width: 980px; margin: 0 auto; }
-.brand b { display: block; font: 400 26px/1.05 var(--serif); letter-spacing: -.01em; }
+.brand b { display: block; font: 400 26px/1.05 var(--brand-font, var(--serif)); letter-spacing: -.01em; }
 .brand small { color: var(--muted); font-size: 12.5px; }
 .langs { display: flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
 .langs button { border: 0; background: none; padding: 6px 11px; font-size: 13px; color: var(--muted); min-width: 40px; min-height: 34px; }
@@ -221,3 +221,27 @@ main { max-width: 980px; margin: 0 auto; padding: 14px 0 10px; }
 .pair .yes { background: #e4f1e8; } .pair .no { background: #f6e6e1; }
 .pair b { display: block; margin-bottom: 4px; }
 .pair ul { margin: 0; padding-inline-start: 18px; }
+
+/* vraies photos (non détourées) */
+.garment img.rect, .layer img.rect, .face img.rect { object-fit: cover; border-radius: 4px; }
+.hang .garment:has(img.rect) { filter: drop-shadow(0 12px 16px rgba(20,20,20,.22)); }
+.clip { display: block; width: 40px; margin: 4px auto -10px; position: relative; z-index: 2; }
+.card .garment:has(img.rect) { filter: none; margin: -14px -12px 8px; }
+.card .garment img.rect { border-radius: 6px 6px 0 0; }
+.still { width: min(70vw, 320px); aspect-ratio: 200 / 260; margin: 0 auto; }
+.still img { width: 100%; height: 100%; object-fit: cover; border-radius: 8px; box-shadow: 0 18px 30px rgba(20,20,20,.2); }
+.pieces .thumb:has(img.rect) { padding: 0; overflow: hidden; }
+.ed-head .thumb:has(img.rect) { padding: 0; overflow: hidden; }
+.pick:has(img.rect) { padding: 0; overflow: hidden; }
+.price { color: var(--ink); }
+
+/* bandeau de la boutique */
+.cover { position: relative; height: min(46vh, 380px); overflow: hidden; background: #222; }
+.cover img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; filter: brightness(.82); }
+.cover b { position: absolute; left: 18px; bottom: 14px; color: #fff; font: 800 clamp(40px, 13vw, 76px)/.9 var(--brand-font, var(--serif)); letter-spacing: .02em; text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+.has-cover .brand b { font-size: 19px; }
+.shop-info { text-align: center; color: var(--muted); font-size: 13.5px; padding: 26px 18px 0; }
+.shop-info a { color: var(--accent); font-weight: 600; text-decoration: none; }
+.tabs button.on::after { background: var(--accent); }
+.chip.on { background: var(--accent); border-color: var(--accent); }
+.langs button.on { background: var(--accent); }

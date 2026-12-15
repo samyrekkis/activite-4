@@ -24,6 +24,24 @@
     $("#shopName").textContent = data.shop.name;
     $("#tagline").textContent = (tag && (tag[lang] || tag.fr)) || data.shop.city || "";
     document.title = data.shop.name;
+    Store.ask = T().askPrice;
+    // Bandeau (photo de la façade), couleurs de la marque, Instagram et livraison
+    const sh = data.shop;
+    $("#cover").hidden = !sh.cover;
+    if (sh.cover) $("#coverImg").src = sh.cover; // la façade montre déjà l'enseigne : pas de nom par-dessus
+    document.body.classList.toggle("has-cover", !!sh.cover);
+    const th = sh.theme || {};
+    ["bg", "paper", "ink", "accent"].forEach((k) => th[k] ? document.documentElement.style.setProperty("--" + k, th[k]) : document.documentElement.style.removeProperty("--" + k));
+    document.documentElement.style.setProperty("--brand-font", th.font || "var(--serif)");
+    if (th.fontCss && !document.getElementById("brandFont")) {
+      const l = document.createElement("link"); l.id = "brandFont"; l.rel = "stylesheet"; l.href = th.fontCss; document.head.appendChild(l);
+    }
+    const ig = String(sh.instagram || "").replace(/^@/, "");
+    $("#shopInfo").innerHTML = [
+      ig ? `<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">@${esc(ig)}</a>` : "",
+      sh.delivery ? esc(T().delivery) : "",
+      sh.address ? esc(sh.address) : "",
+    ].filter(Boolean).join(" · ");
   }
   $$(".langs button").forEach((b) => b.addEventListener("click", () => {
     lang = b.dataset.lang;
@@ -54,6 +72,7 @@
     $("#rail").innerHTML = railItems.map((it, n) => `
       <div class="hang" data-id="${it.id}" data-n="${n}">
         <div class="pivot">
+          ${it.photo && !it.cutout ? `<svg class="clip" viewBox="0 0 60 44" aria-hidden="true"><path d="M30 2 q8 0 8 8 q0 6-8 8 v8" fill="none" stroke="#6d6458" stroke-width="2.4" stroke-linecap="round"/><rect x="18" y="26" width="24" height="16" rx="2" fill="#3b3833"/></svg>` : ""}
           ${it.photo ? "" : `<svg class="hook" viewBox="0 0 60 40" aria-hidden="true"><path d="M30 2 q8 0 8 8 q0 6-8 8 v6 M4 38 L30 24 L56 38" fill="none" stroke="#6d6458" stroke-width="2.4" stroke-linecap="round"/></svg>`}
           <div class="turn ${it.photo ? "photo" : ""}">
             ${it.isNew ? `<span class="badge">${esc(T().new)}</span>` : ""}
@@ -118,7 +137,7 @@
     const list = data.outfits.map((o) => ({ o, st: Store.outfitState(data, o) })).filter((x) => x.st.visible);
     $("#outfitList").innerHTML = list.map(({ o, st }) => {
       const ok = st.pieces.filter(Store.available);
-      const total = ok.reduce((s, p) => s + Number(p.price || 0), 0);
+      const total = Store.total(ok);
       return `<article class="outfit" id="o-${o.id}">
         ${lookHTML(o, st)}
         <div class="outfit-meta">
@@ -174,8 +193,10 @@
       <div class="viewer" id="viewer">
         ${it.video
           ? `<video id="spinVideo" src="${it.video}" muted playsinline preload="auto"></video>`
-          : `<div class="spin" id="spin"><div class="face front">${Store.visual(it, "front")}</div><div class="face back">${Store.visual(it, "back")}</div></div>`}
-        <p class="hint">${esc(T().turn)}</p>
+          : it.photo && !it.cutout && !it.photoBack
+            ? `<div class="still">${Store.visual(it)}</div>`   // photo simple : pas de rotation à proposer
+            : `<div class="spin" id="spin"><div class="face front">${Store.visual(it, "front")}</div><div class="face back">${Store.visual(it, "back")}</div></div>`}
+        ${it.photo && !it.cutout && !it.photoBack && !it.video ? "" : `<p class="hint">${esc(T().turn)}</p>`}
       </div>
       <div class="info">
         <div class="row"><h2>${esc(it.name)}</h2><b class="price">${Store.price(data, it.price)}</b></div>
@@ -212,8 +233,8 @@
     const orderBtn = $("#orderBtn");
     const needsSize = it.sizes && it.sizes.length;
     const updateOrder = () => {
-      const col = it.colors && it.colors[colorIdx] ? it.colors[colorIdx].name : "-";
-      orderBtn.href = waHref(T().msgItem(it.name, col, size || "-", Store.price(data, it.price)));
+      const col = it.colors && it.colors[colorIdx] ? it.colors[colorIdx].name : "";
+      orderBtn.href = waHref(T().msgItem(it.name, col, size, it.price == null ? null : Store.price(data, it.price)));
     };
     updateOrder();
     $$(".swatch").forEach((b) => b.addEventListener("click", () => {
@@ -262,14 +283,14 @@
               </div></li>`;
           }).join("")}
         </ul>
-        <div class="row total"><span>${esc(T().total)}</span><b>${Store.price(data, okPieces.reduce((s, p) => s + Number(p.price || 0), 0))}</b></div>
+        <div class="row total"><span>${esc(T().total)}</span><b>${Store.price(data, Store.total(okPieces))}</b></div>
         <a class="btn wa" id="orderAll" target="_blank" rel="noopener">${esc(T().order)}</a>
       </div>`);
     const orderAll = $("#orderAll");
     const updateAll = () => {
-      const sum = Store.price(data, okPieces.reduce((s, p) => s + Number(p.price || 0), 0));
-      const lines = okPieces.map((p) => `• ${p.name}${picks[p.id] ? ` (${T().size} ${picks[p.id]})` : ""} : ${Store.price(data, p.price)}`);
-      orderAll.href = waHref([T().msgOutfit(o.title), ...lines, `${T().total} : ${sum}`].join("\n"));
+      const sum = Store.total(okPieces);
+      const lines = okPieces.map((p) => `• ${p.name}${picks[p.id] ? ` (${T().size} ${picks[p.id]})` : ""}${p.price == null ? "" : ` : ${Store.price(data, p.price)}`}`);
+      orderAll.href = waHref([T().msgOutfit(o.title), ...lines, sum == null ? "" : `${T().total} : ${Store.price(data, sum)}`].filter(Boolean).join("\n"));
     };
     updateAll();
     $$(".pieces .sizes").forEach((box) => $$(".size", box).forEach((b) => b.addEventListener("click", () => {

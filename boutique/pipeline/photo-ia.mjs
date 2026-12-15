@@ -164,6 +164,7 @@ if (flag("--video")) {
 const fiche = {
   id,
   photo: "detoure.png",
+  cutout: true, // photo détourée : le site l'accroche au cintre et peut la faire tourner
   ...(back && !flag("--sans-ia") ? { photoBack: "detoure-dos.png" } : {}),
   ...(flag("--video") ? { video: "tourne.mp4" } : {}),
   aValider: true, // le gérant regarde avant-apres.jpg et confirme : couleur, logo, détails identiques

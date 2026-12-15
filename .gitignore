@@ -23,3 +23,5 @@ public/library/*/stab/
 # Boutiques : dépendances et sorties du circuit photo
 boutique/pipeline/node_modules/
 boutique/out/
+boutique/dist/
+boutique/shops/*/img/

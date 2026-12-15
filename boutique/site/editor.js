@@ -9,7 +9,7 @@
   let tab = "items";
   let openId = null;      // article ou tenue déplié
   let pinTarget = null;   // pièce dont on place le point sur la photo de la tenue
-  const CATS = { haut: "Haut", bas: "Bas", robe: "Robe", veste: "Veste", chaussures: "Chaussures" };
+  const CATS = { haut: "Haut", bas: "Bas", robe: "Robe", veste: "Veste", ensemble: "Ensemble", chaussures: "Chaussures", accessoires: "Accessoire" };
   const TYPES = { tee: "T-shirt", knit: "Pull / maille", hoodie: "Hoodie", jacket: "Veste", pants: "Pantalon", cargo: "Cargo", dress: "Robe", skirt: "Jupe", shoes: "Chaussures" };
 
   const root = $("#editor");
@@ -94,7 +94,7 @@
           Bientôt ici : vous verrez l'avant / après et vous validerez avant la mise en ligne.</div>
         <label class="field"><span>Nom de l'article</span><input data-f="name" value="${esc(it.name)}" placeholder="Ex. Pull côtelé"></label>
         <div class="two">
-          <label class="field"><span>Prix (DA)</span><input data-f="price" type="number" inputmode="numeric" min="0" step="100" value="${it.price || ""}"></label>
+          <label class="field"><span>Prix (DA), vide = « Prix en message »</span><input data-f="price" type="number" inputmode="numeric" min="0" step="100" value="${it.price ?? ""}"></label>
           <label class="field"><span>Catégorie</span><select data-f="cat">${Object.entries(CATS).map(([k, v]) => `<option value="${k}" ${it.cat === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
         </div>
         ${it.photo ? "" : `<label class="field"><span>Dessin provisoire (sans photo)</span><select data-f="type">${Object.entries(TYPES).map(([k, v]) => `<option value="${k}" ${it.type === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>`}
@@ -124,7 +124,7 @@
     if (openId !== it.id) return;
     $$("[data-f]", el).forEach((inp) => inp.addEventListener(inp.tagName === "SELECT" ? "change" : "input", () => {
       const k = inp.dataset.f;
-      it[k] = k === "price" ? Number(inp.value || 0) : inp.value;
+      it[k] = k === "price" ? (inp.value === "" ? null : Number(inp.value)) : inp.value;
       save();
       if (inp.tagName === "SELECT") rerender();
       else { $(".ed-head b", el).textContent = it.name || "Sans nom"; }
