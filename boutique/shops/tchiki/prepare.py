@@ -44,7 +44,8 @@ CROPS = {
 }
 # Tenues : photo entière du post
 LOOKS = {"look-gris": "3376", "look-beige": "3378", "look-marron": "3379", "look-anthracite": "3380",
-         "look-zip": "3384", "look-rayures": "3381", "look-boutique": "3383"}
+         "look-zip": "3384", "look-rayures": "3381", "look-boutique": "3383",
+         "look-gris-proche": "3377"}  # source du pull gris isolé (isoler.py)
 
 
 def post_photo(k):

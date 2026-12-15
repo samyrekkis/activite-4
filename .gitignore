@@ -25,3 +25,4 @@ boutique/pipeline/node_modules/
 boutique/out/
 boutique/dist/
 boutique/shops/*/img/
+boutique/shops/*/cut/

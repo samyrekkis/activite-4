@@ -1,6 +1,7 @@
 // Textes du site client en français, arabe et anglais. Les noms d'articles restent ceux du gérant.
 window.I18N = {
   fr: {
+    runway: "Le défilé", seeLook: "Voir la tenue", runwayHint: "Faites défiler pour tourner · touchez une tenue",
     rail: "Le portant", outfits: "Les tenues", all: "Tout voir",
     swipe: "Glissez pour parcourir · touchez pour voir",
     tapPiece: "Touchez une pièce pour la voir seule",
@@ -19,6 +20,7 @@ window.I18N = {
     mockOrder: "Commande désactivée dans la maquette",
   },
   ar: {
+    runway: "العرض", seeLook: "شاهد الإطلالة", runwayHint: "مرّر للتدوير · المس إطلالة",
     rail: "الرفّ", outfits: "الإطلالات", all: "عرض الكل",
     swipe: "اسحب للتصفح · المس للعرض",
     tapPiece: "المس قطعة لعرضها وحدها",
@@ -36,6 +38,7 @@ window.I18N = {
     mockOrder: "الطلب معطّل في النموذج",
   },
   en: {
+    runway: "The runway", seeLook: "See the look", runwayHint: "Scroll to turn · tap a look",
     rail: "The rail", outfits: "Outfits", all: "See all",
     swipe: "Swipe to browse · tap to explore",
     tapPiece: "Tap a piece to see it alone",
