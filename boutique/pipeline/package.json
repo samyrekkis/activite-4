@@ -1,0 +1,12 @@
+{
+  "name": "boutique-pipeline",
+  "private": true,
+  "type": "module",
+  "description": "Photo du gérant → photo studio (Gemini) → détourage (rembg) → vidéo qui tourne (Veo).",
+  "scripts": {
+    "photo": "node photo-ia.mjs"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0"
+  }
+}

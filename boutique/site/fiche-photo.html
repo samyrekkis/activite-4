@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comment prendre mes photos</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  .guide { max-width: 560px; margin: 0 auto; padding: 18px 18px 60px; }
+  .guide h1 { font: 400 30px/1.1 var(--serif); margin: 6px 0 4px; }
+  .guide > p { color: var(--muted); margin: 0 0 18px; }
+  .steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; counter-reset: s; }
+  .steps li { background: var(--paper); border: 1px solid var(--line); border-radius: 10px; padding: 14px 14px 14px 56px; position: relative; counter-increment: s; }
+  .steps li::before { content: counter(s); position: absolute; left: 14px; top: 13px; width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 14px; }
+  .steps b { display: block; font-weight: 500; margin-bottom: 2px; }
+  .steps span { color: var(--muted); font-size: 14px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0; }
+  .pair div { border-radius: 10px; padding: 12px; font-size: 13.5px; }
+  .yes { background: #e4f1e8; } .no { background: #f6e6e1; }
+  .pair b { display: block; margin-bottom: 6px; }
+  .pair ul { margin: 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<div class="guide">
+  <a href="editeur.html" class="link-btn" style="text-decoration:none;color:var(--muted)">← Espace gérant</a>
+  <h1>Comment prendre mes photos</h1>
+  <p>1 minute par article. Plus la photo est propre, plus la retouche IA est fidèle au vrai vêtement.</p>
+  <ol class="steps">
+    <li><b>Sur un cintre</b><span>Accrochez le vêtement à un mur, une porte ou un portant. Pas à plat sur un lit.</span></li>
+    <li><b>Fond uni</b><span>Un mur blanc, beige ou gris, sans meubles ni autres vêtements derrière.</span></li>
+    <li><b>De face, en entier</b><span>Tout le vêtement dans la photo, rien de coupé, avec un peu d'espace autour.</span></li>
+    <li><b>Lumière du jour, sans flash</b><span>Près d'une fenêtre, en journée. Le flash change les couleurs.</span></li>
+    <li><b>Téléphone droit</b><span>À hauteur du milieu du vêtement, en mode portrait (vertical).</span></li>
+    <li><b>Une 2e photo si possible</b><span>De dos ou de profil : la vidéo où le vêtement tourne sera plus fidèle.</span></li>
+  </ol>
+  <div class="pair">
+    <div class="yes"><b>✓ Oui</b><ul><li>vêtement repassé</li><li>étiquettes cachées</li><li>couleur fidèle</li></ul></div>
+    <div class="no"><b>✗ Non</b><ul><li>reflets, ombres fortes</li><li>photo floue ou penchée</li><li>main ou personne dans l'image</li></ul></div>
+  </div>
+  <p style="color:var(--muted);font-size:14px">Après la retouche, vous voyez toujours <b>l'avant et l'après</b>. Si l'IA a changé un détail (logo, couleur, poche), vous refaites ou vous gardez votre photo d'origine.</p>
+</div>
+</body>
+</html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Boutique · prototype</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="client">
+<header class="top">
+  <div class="brand">
+    <b id="shopName"></b>
+    <small id="tagline"></small>
+  </div>
+  <div class="langs" role="group" aria-label="Langue">
+    <button data-lang="fr">FR</button><button data-lang="ar">ع</button><button data-lang="en">EN</button>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist">
+  <button data-view="rail" data-t="rail"></button>
+  <button data-view="outfits" data-t="outfits"></button>
+  <button data-view="all" data-t="all"></button>
+</nav>
+
+<main>
+  <section id="v-rail" class="view">
+    <div class="chips" id="railCats"></div>
+    <div class="rail-stage">
+      <div class="bar"></div>
+      <div class="rail" id="rail"></div>
+    </div>
+    <div class="rail-info">
+      <div class="rail-name" id="railName"></div>
+      <div class="rail-price" id="railPrice"></div>
+      <div class="rail-count" id="railCount"></div>
+      <button class="btn ghost" id="railView" data-t="view"></button>
+      <p class="hint" data-t="swipe"></p>
+    </div>
+  </section>
+
+  <section id="v-outfits" class="view">
+    <p class="hint lead" data-t="tapPiece"></p>
+    <div id="outfitList" class="outfits"></div>
+  </section>
+
+  <section id="v-all" class="view">
+    <div class="chips" id="allCats"></div>
+    <div class="grid" id="grid"></div>
+  </section>
+</main>
+
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-panel" role="dialog" aria-modal="true">
+    <button class="sheet-close" data-close aria-label="Fermer">×</button>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+
+<a class="edit-link" href="editeur.html" id="editLink">Espace gérant</a>
+
+<script src="garments.js"></script>
+<script src="data/demo.js"></script>
+<script src="i18n.js"></script>
+<script src="store.js"></script>
+<script src="client.js"></script>
+</body>
+</html>

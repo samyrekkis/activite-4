@@ -19,3 +19,7 @@ public/library/*/clips/
 public/library/*/clips_orig/
 public/library/*/rev/
 public/library/*/stab/
+
+# Boutiques : dépendances et sorties du circuit photo
+boutique/pipeline/node_modules/
+boutique/out/
