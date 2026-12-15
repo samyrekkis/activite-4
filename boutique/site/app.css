@@ -245,3 +245,7 @@ main { max-width: 980px; margin: 0 auto; padding: 14px 0 10px; }
 .tabs button.on::after { background: var(--accent); }
 .chip.on { background: var(--accent); border-color: var(--accent); }
 .langs button.on { background: var(--accent); }
+
+/* maquette non validée par la boutique */
+.mock-bar { position: sticky; top: 0; z-index: 40; background: #141414; color: #fff; text-align: center; font-size: 12.5px; padding: 7px 12px; }
+.mock-bar:not([hidden]) ~ .tabs { top: 31px; }

@@ -15,6 +15,8 @@ window.I18N = {
     msgItem: (n, c, s, p) => `Bonjour, je voudrais commander : ${n}${c ? ` (${c})` : ""}${s ? `, taille ${s}` : ""}${p ? ` à ${p}.` : ". Quel est le prix ?"}`,
     msgOutfit: (t) => `Bonjour, je voudrais la tenue « ${t} » :`,
     close: "Fermer", empty: "Rien pour le moment",
+    mockBar: (n) => `Maquette · pas le site officiel de ${n}`,
+    mockOrder: "Commande désactivée dans la maquette",
   },
   ar: {
     rail: "الرفّ", outfits: "الإطلالات", all: "عرض الكل",
@@ -30,6 +32,8 @@ window.I18N = {
     msgItem: (n, c, s, p) => `السلام عليكم، أريد طلب: ${n}${c ? ` (${c})` : ""}${s ? `، مقاس ${s}` : ""}${p ? ` بسعر ${p}.` : ". كم السعر؟"}`,
     msgOutfit: (t) => `السلام عليكم، أريد إطلالة «${t}»:`,
     close: "إغلاق", empty: "لا شيء حالياً",
+    mockBar: (n) => `نموذج · ليس الموقع الرسمي لـ ${n}`,
+    mockOrder: "الطلب معطّل في النموذج",
   },
   en: {
     rail: "The rail", outfits: "Outfits", all: "See all",
@@ -45,5 +49,7 @@ window.I18N = {
     msgItem: (n, c, s, p) => `Hello, I'd like to order: ${n}${c ? ` (${c})` : ""}${s ? `, size ${s}` : ""}${p ? ` at ${p}.` : ". What is the price?"}`,
     msgOutfit: (t) => `Hello, I'd like the "${t}" outfit:`,
     close: "Close", empty: "Nothing yet",
+    mockBar: (n) => `Mock-up · not the official ${n} site`,
+    mockOrder: "Ordering is off in this mock-up",
   },
 };

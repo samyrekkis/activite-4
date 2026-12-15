@@ -25,6 +25,8 @@
     $("#tagline").textContent = (tag && (tag[lang] || tag.fr)) || data.shop.city || "";
     document.title = data.shop.name;
     Store.ask = T().askPrice;
+    $("#mockBar").hidden = !data.shop.mockup;
+    $("#mockBar").textContent = data.shop.mockup ? T().mockBar(data.shop.name) : "";
     // Bandeau (photo de la façade), couleurs de la marque, Instagram et livraison
     const sh = data.shop;
     $("#cover").hidden = !sh.cover;
@@ -179,6 +181,15 @@
   document.addEventListener("keydown", (e) => e.key === "Escape" && closeSheet());
 
   // Lien WhatsApp réel (les pages intégrées refusent window.open) : l'adresse suit les choix du client.
+  // Maquette pour une boutique qui n'a pas encore validé : pas de vraie commande.
+  const isMock = () => !!data.shop.mockup;
+  function mockClick(a) {
+    a.addEventListener("click", (e) => {
+      if (!isMock()) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      a.textContent = T().mockOrder;
+    }, true);
+  }
   function waHref(text) {
     const num = String(data.shop.whatsapp || "").replace(/\D/g, "");
     return `https://wa.me/${num}?text=${encodeURIComponent(text.replace(/[\u2066\u2069]/g, ""))}`;
@@ -234,7 +245,8 @@
     const needsSize = it.sizes && it.sizes.length;
     const updateOrder = () => {
       const col = it.colors && it.colors[colorIdx] ? it.colors[colorIdx].name : "";
-      orderBtn.href = waHref(T().msgItem(it.name, col, size, it.price == null ? null : Store.price(data, it.price)));
+      if (isMock()) orderBtn.removeAttribute("href");
+      else orderBtn.href = waHref(T().msgItem(it.name, col, size, it.price == null ? null : Store.price(data, it.price)));
     };
     updateOrder();
     $$(".swatch").forEach((b) => b.addEventListener("click", () => {
@@ -249,6 +261,7 @@
       $$(".size").forEach((x) => x.classList.toggle("on", x === b));
       updateOrder();
     }));
+    mockClick(orderBtn);
     orderBtn.addEventListener("click", (e) => {
       if (needsSize && !size) {
         e.preventDefault();
@@ -290,6 +303,7 @@
     const updateAll = () => {
       const sum = Store.total(okPieces);
       const lines = okPieces.map((p) => `• ${p.name}${picks[p.id] ? ` (${T().size} ${picks[p.id]})` : ""}${p.price == null ? "" : ` : ${Store.price(data, p.price)}`}`);
+      if (isMock()) { orderAll.removeAttribute("href"); return; }
       orderAll.href = waHref([T().msgOutfit(o.title), ...lines, sum == null ? "" : `${T().total} : ${Store.price(data, sum)}`].filter(Boolean).join("\n"));
     };
     updateAll();
@@ -299,6 +313,7 @@
       updateAll();
     })));
     $$(".pieces .thumb").forEach((b) => b.addEventListener("click", () => { closeSheet(); setTimeout(() => openItem(b.dataset.id), 280); }));
+    mockClick(orderAll);
     orderAll.addEventListener("click", (e) => {
       const missing = okPieces.filter((p) => p.sizes && p.sizes.length && !picks[p.id]);
       if (!missing.length) return;

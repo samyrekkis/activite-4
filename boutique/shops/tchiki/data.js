@@ -7,6 +7,7 @@
   window.BOUTIQUE_DEMO = {
     shop: {
       id: "tchiki",
+      mockup: true, // pas encore validé par la boutique : bandeau « maquette » et commandes désactivées
       name: "TCHIKI",
       tagline: { fr: "Nouvelle arrivage · Mrahba bikom", ar: "وصل جديد · مرحبا بيكم", en: "New arrivals · Mrahba bikom" },
       instagram: "tchiki.mode",
