@@ -66,19 +66,22 @@
   $("#menuBtn").addEventListener("click", () => menu($("#menu").hidden));
   $$("#menu [data-go]").forEach((b) => b.addEventListener("click", () => { menu(false); goTo(b.dataset.go); }));
   $("#shopBtn").addEventListener("click", () => goTo("sec-shop"));
-  $("#exploreBtn").addEventListener("click", () => goTo("sec-looks"));
+  $("#exploreBtn").addEventListener("click", () => goTo($("#sec-looks").hidden ? "sec-shop" : "sec-looks"));
 
   // ---------- 1. le portant ----------
   const HANGER = `<svg class="hanger" viewBox="0 0 120 54" aria-hidden="true"><path d="M60 3 q10 0 10 10 q0 8-10 10 v8" fill="none" stroke="#a3a3a3" stroke-width="3" stroke-linecap="round"/><path d="M7 49 Q60 22 113 49" fill="none" stroke="#b9875a" stroke-width="7" stroke-linecap="round"/><path d="M7 49 Q60 22 113 49" fill="none" stroke="#d6a879" stroke-width="2" stroke-linecap="round" transform="translate(0 -2)"/></svg>`;
   const CLIP = (h) => `<svg class="clipper" viewBox="0 0 40 ${h}" aria-hidden="true"><path d="M20 3 q8 0 8 8 q0 6-8 8 v${h - 33}" fill="none" stroke="#a3a3a3" stroke-width="2.4" stroke-linecap="round"/><rect x="12" y="${h - 16}" width="16" height="14" rx="2" fill="#2a2a2a"/></svg>`;
   let railItems = [], current = -1, lastX = null;
   const springs = new Map();
+  const shelf = () => data.shop.display === "etagere";
   function renderRail() {
+    $("#sec-rail").classList.toggle("shelf", shelf());
+    $("#railKicker").textContent = shelf() ? T().onShelf : T().onRail;
     railItems = sold();
     $("#rail").innerHTML = railItems.map((it, n) => {
       const garment = it.cutout && !it.noHook; // vrai vêtement détouré : cintre en bois, sinon pince
       return `<div class="mm-hang ${garment ? "g" : it.cutout ? "obj" : "pc"}" data-n="${n}" data-id="${it.id}">
-        <div class="mm-pivot">${garment ? HANGER : CLIP(it.cutout ? 56 : 44)}
+        <div class="mm-pivot">${shelf() ? "" : garment ? HANGER : CLIP(it.cutout ? 56 : 44)}
           <div class="mm-turn">${it.isNew ? `<span class="badge">${esc(T().new)}</span>` : ""}<div class="garment">${Store.visual(it)}</div></div>
         </div></div>`;
     }).join("") || `<p class="empty">${esc(T().empty)}</p>`;
@@ -105,7 +108,7 @@
       if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = n; }
       const sp = springs.get(h) || { a: 0, v: 0 };
       sp.v += dx * (0.06 / (1 + Math.abs(d) * 0.6)) - sp.a * (0.09 + (n % 3) * 0.012);
-      sp.v *= 0.9; sp.a = clamp(sp.a + sp.v, -16, 16);
+      sp.v *= 0.9; sp.a = shelf() ? 0 : clamp(sp.a + sp.v, -16, 16);
       springs.set(h, sp);
       $(".mm-pivot", h).style.transform = `rotateZ(${sp.a.toFixed(2)}deg)`;
       if (Math.abs(sp.a) > 0.05 || Math.abs(sp.v) > 0.05) moving = true;
@@ -130,7 +133,9 @@
   const K = 95, C = 2 * Math.sqrt(K); // ressort à amortissement critique : il rejoint la cible sans la dépasser
   const cz = { list: [], pos: 0, vel: 0, raf: 0, last: 0, front: -1 };
   function renderLine() {
-    cz.list = data.outfits.map((o) => ({ o, st: Store.outfitState(data, o) })).filter((x) => x.st.visible);
+    cz.list = (data.outfits || []).map((o) => ({ o, st: Store.outfitState(data, o) })).filter((x) => x.st.visible);
+    $("#sec-looks").hidden = !cz.list.length;
+    $("#menuLooks").hidden = !cz.list.length;
     $("#czSub").textContent = T().czSub(cz.list.length);
     $("#czStage").innerHTML = cz.list.map(({ o }, i) => `
       <button class="cz-card ${o.model ? "model" : "photo"}" data-i="${i}" aria-label="${esc(o.title)}">
