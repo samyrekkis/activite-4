@@ -1,6 +1,10 @@
 // Textes du site client en français, arabe et anglais. Les noms d'articles restent ceux du gérant.
 window.I18N = {
   fr: {
+     shop: "Boutique", onRail: "Sur le portant", swipeTap: "Glissez pour parcourir. Touchez pour découvrir.",
+    explore: (n) => `Découvrir ${n}`, czTitle: "Le look, de la tête aux pieds.",
+    czSub: (n) => `${n} looks complets. Touchez un point pour voir la pièce.`, completeLook: "Compléter le look",
+    allTitle: "Toute la boutique", menu: "Menu", lookOf: (i, n) => `Look ${i} / ${n}`,
     runway: "Les looks", seeLook: "Voir la tenue", runwayHint: "Glissez pour changer de look · touchez une pièce", inLook: "Dans ce look", onRail: "Sur le portant", shopBlock: "La boutique", prev: "Précédent", next: "Suivant",
     rail: "Le portant", outfits: "Les tenues", all: "Tout voir",
     swipe: "Glissez pour parcourir · touchez pour voir",
@@ -20,6 +24,10 @@ window.I18N = {
     mockOrder: "Commande désactivée dans la maquette",
   },
   ar: {
+     shop: "المحل", onRail: "على الرفّ", swipeTap: "اسحب للتصفح. المس للاكتشاف.",
+    explore: (n) => `اكتشف ${n}`, czTitle: "الإطلالة من الرأس إلى القدم.",
+    czSub: (n) => `${n} إطلالات كاملة. المس نقطة لرؤية القطعة.`, completeLook: "أكمل الإطلالة",
+    allTitle: "كل المحل", menu: "القائمة", lookOf: (i, n) => `إطلالة ${i} / ${n}`,
     runway: "الإطلالات", seeLook: "شاهد الإطلالة", runwayHint: "اسحب لتغيير الإطلالة · المس قطعة", inLook: "في هذه الإطلالة", onRail: "على الرفّ", shopBlock: "المحل", prev: "السابق", next: "التالي",
     rail: "الرفّ", outfits: "الإطلالات", all: "عرض الكل",
     swipe: "اسحب للتصفح · المس للعرض",
@@ -38,6 +46,10 @@ window.I18N = {
     mockOrder: "الطلب معطّل في النموذج",
   },
   en: {
+     shop: "Shop", onRail: "On the rail", swipeTap: "Swipe to browse. Tap to explore.",
+    explore: (n) => `Explore ${n}`, czTitle: "Dress the whole look.",
+    czSub: (n) => `${n} looks, styled head to toe. Tap a pin to see the piece.`, completeLook: "Complete the look",
+    allTitle: "The whole shop", menu: "Menu", lookOf: (i, n) => `Look ${i} / ${n}`,
     runway: "The looks", seeLook: "See the look", runwayHint: "Swipe to change look · tap a piece", inLook: "In this look", onRail: "On the rail", shopBlock: "The shop", prev: "Previous", next: "Next",
     rail: "The rail", outfits: "Outfits", all: "See all",
     swipe: "Swipe to browse · tap to explore",

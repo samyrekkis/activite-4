@@ -4,67 +4,76 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Boutique</title>
-<meta name="claude:search" content="Maquette de démonstration d'un site pour une boutique de vêtements : un portant en 3D où les vêtements passent de profil à de face quand on fait glisser, des looks avec un point sur chaque pièce, une fiche article avec tailles et commande WhatsApp, en français, arabe et anglais. Un espace gérant permet d'ajouter des articles en photo, de marquer une rupture de stock et de composer des tenues.">
+<meta name="claude:search" content="Maquette de démonstration d'un site pour une boutique de vêtements : un portant où les vêtements sur cintres passent de profil à de face quand on fait glisser, une file de looks qui avance au défilement, avec des points numérotés sur chaque pièce, une fiche article avec tailles et commande WhatsApp, en français, arabe et anglais. Un espace gérant permet d'ajouter des articles en photo, de marquer une rupture de stock et de composer des tenues.">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500&display=swap">
+<link rel="stylesheet" href="vitrine.css">
 </head>
 <body>
 <div id="client">
 <div class="mock-bar" id="mockBar" hidden></div>
-<header class="top">
-  <span class="top-side"></span>
-  <div class="brand">
-    <b id="shopName"></b>
-    <small id="tagline"></small>
-  </div>
-  <div class="langs top-side" role="group" aria-label="Langue">
-    <button data-lang="fr">FR</button><button data-lang="ar">ع</button><button data-lang="en">EN</button>
-  </div>
+<header class="mm-head" id="mmHead">
+  <button class="mm-burger" id="menuBtn" aria-label="Menu"><i></i><i></i></button>
+  <b class="mm-logo"><span aria-hidden="true">✦</span><span id="shopName"></span></b>
+  <button class="mm-shop" id="shopBtn"><span data-t="shop"></span> ↗</button>
 </header>
 
-<nav class="tabs" role="tablist">
-  <button data-view="rail" data-t="rail"></button>
-  <button data-view="runway" data-t="runway"></button>
-  <button data-view="all" data-t="all"></button>
-</nav>
+<div class="mm-menu" id="menu" hidden>
+  <nav>
+    <button data-go="sec-rail" data-t="rail"></button>
+    <button data-go="sec-looks" data-t="runway"></button>
+    <button data-go="sec-shop" data-t="all"></button>
+  </nav>
+  <div class="langs" role="group" aria-label="Langue">
+    <button data-lang="fr">FR</button><button data-lang="ar">ع</button><button data-lang="en">EN</button>
+  </div>
+  <p class="mm-menu-info" id="menuInfo"></p>
+  <a class="edit-link" href="#gerant" id="editLink">Espace gérant</a>
+</div>
 
-<main>
-  <section id="v-rail" class="view">
+<main class="vitrine">
+  <!-- 1. Le portant (modèle Molimao) -->
+  <section class="mm" id="sec-rail">
     <p class="kicker"><span data-t="onRail"></span><i></i><span id="railCity"></span></p>
-    <div class="chips" id="railCats"></div>
-    <div class="rail-stage">
-      <div class="rail" id="rail"></div>
+    <div class="mm-stage">
+      <span class="mm-bracket l"></span><span class="mm-bracket r"></span><span class="mm-rod"></span>
+      <div class="mm-rail" id="rail"></div>
     </div>
-    <div class="rail-info">
-      <div class="rail-name" id="railName"></div>
-      <div class="rail-price" id="railPrice"></div>
-      <p class="hint" data-t="swipe"></p>
-      <div class="rail-nav">
-        <button class="arrow" id="railPrev">←</button>
-        <span class="rail-count" id="railCount"></span>
-        <button class="arrow" id="railNext">→</button>
-      </div>
-      <button class="btn ghost" id="railView" data-t="view"></button>
+    <div class="mm-info" id="railInfo">
+      <h2 class="mm-name" id="railName"></h2>
+      <p class="mm-price" id="railPrice"></p>
+    </div>
+    <p class="mm-hint" data-t="swipeTap"></p>
+    <div class="mm-nav"><button id="railPrev" aria-label="←">←</button><span id="railCount"></span><button id="railNext" aria-label="→">→</button></div>
+    <button class="mm-pill" id="exploreBtn"></button>
+  </section>
+
+  <!-- 2. La file de looks (modèle Carusel) : section épinglée, le scroll fait avancer la file -->
+  <section class="cz" id="sec-looks">
+    <div class="cz-sticky" id="czPin">
+      <div class="cz-head"><h2 data-t="czTitle"></h2><p id="czSub"></p></div>
+      <div class="cz-stage" id="czStage"></div>
+      <div class="cz-cap"><span id="czCount"></span><b id="czName"></b></div>
     </div>
   </section>
 
-  <section id="v-runway" class="view">
-    <p class="kicker"><span data-t="runway"></span><i></i><span id="lkCount"></span></p>
-    <div class="looks" id="looks"></div>
-    <div class="lk-info">
-      <h3 id="lkTitle"></h3>
-      <span id="lkMeta"></span>
-      <div class="label" data-t="inLook"></div>
-      <div class="lk-pieces" id="lkPieces"></div>
-      <button class="btn" id="lkAll" data-t="takeAll"></button>
-      <p class="hint" data-t="runwayHint"></p>
-    </div>
-  </section>
-
-  <section id="v-all" class="view">
+  <!-- 3. Toute la boutique -->
+  <section class="all" id="sec-shop">
+    <h2 class="sec-title" data-t="allTitle"></h2>
     <div class="chips" id="allCats"></div>
     <div class="grid" id="grid"></div>
   </section>
+
+  <section class="shop-block" id="cover" hidden>
+    <p class="kicker"><span data-t="shopBlock"></span></p>
+    <img id="coverImg" alt="">
+  </section>
+  <footer class="shop-info" id="shopInfo"></footer>
 </main>
+
+<div class="mm-band" id="band"></div>
+
+<div class="cz-open" id="czOpen" hidden></div>
 
 <div class="sheet" id="sheet" hidden>
   <div class="sheet-bg" data-close></div>
@@ -73,13 +82,6 @@
     <div id="sheetBody"></div>
   </div>
 </div>
-
-<section class="shop-block" id="cover" hidden>
-  <p class="kicker"><span data-t="shopBlock"></span></p>
-  <img id="coverImg" alt="">
-</section>
-<footer class="shop-info" id="shopInfo"></footer>
-<a class="edit-link" href="#gerant" id="editLink">Espace gérant</a>
 </div>
 
 <div id="editor" class="editor" hidden>

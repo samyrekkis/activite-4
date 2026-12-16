@@ -1,49 +1,57 @@
-// Site client : portant animé, tenues avec un point par pièce, catalogue, fiche article,
-// commande WhatsApp. Se met à jour tout seul quand le gérant modifie la boutique dans l'éditeur.
+// Site client, sur une seule page comme les modèles :
+//   1. le portant (Molimao) : barre fixe, cintres, l'article du centre de face, les voisins de profil ;
+//   2. la file de looks (Carusel) : section épinglée, le scroll fait avancer la file en diagonale,
+//      ressort à amortissement critique (K = 95, pas de rebond), le look de devant s'ouvre avec des points numérotés ;
+//   3. toute la boutique. Fiche article et commande WhatsApp. Suit en direct les modifications du gérant.
 (function () {
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   let data = Store.load();
   let lang = localStorage.getItem("boutique:lang") || "fr";
-  let view = "rail";
-  let railCat = "all";
   let allCat = "all";
-
   const T = () => window.I18N[lang];
   const sold = () => data.items.filter(Store.available);
+  const lookHTML = (o, st) => Store.lookHTML(o, st, T().soldOut);
 
-  // ---------- langue ----------
+  // ---------- langue, marque, bandeau ----------
   function applyLang() {
+    const sh = data.shop;
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
-    $$("#client [data-t]").forEach((el) => { el.textContent = T()[el.dataset.t]; });
+    $$("#client [data-t]").forEach((el) => { const v = T()[el.dataset.t]; if (typeof v === "string") el.textContent = v; });
     $$(".langs button").forEach((b) => b.classList.toggle("on", b.dataset.lang === lang));
-    const tag = data.shop.tagline;
-    $("#shopName").textContent = data.shop.name;
-    $("#tagline").textContent = (tag && (tag[lang] || tag.fr)) || data.shop.city || "";
-    document.title = data.shop.name;
+    $("#shopName").textContent = sh.name;
+    document.title = sh.name;
     Store.ask = T().askPrice;
-    $("#mockBar").hidden = !data.shop.mockup;
-    $("#mockBar").textContent = data.shop.mockup ? T().mockBar(data.shop.name) : "";
-    // Bandeau (photo de la façade), couleurs de la marque, Instagram et livraison
-    const sh = data.shop;
+    $("#mockBar").hidden = !sh.mockup;
+    $("#mockBar").textContent = sh.mockup ? T().mockBar(sh.name) : "";
+    document.body.classList.toggle("is-mock", !!sh.mockup);
+    const ig = String(sh.instagram || "").replace(/^@/, "");
+    $("#railCity").textContent = [sh.name, sh.city || (ig && "@" + ig)].filter(Boolean).join(" / ");
+    $("#exploreBtn").textContent = T().explore(sh.name) + " ↗";
     $("#cover").hidden = !sh.cover;
-    if (sh.cover) $("#coverImg").src = sh.cover; // la façade montre déjà l'enseigne : pas de nom par-dessus
-    $("#railCity").textContent = [sh.name, sh.city].filter(Boolean).join(" · ");
+    if (sh.cover) $("#coverImg").src = sh.cover;
     const th = sh.theme || {};
     ["bg", "paper", "ink", "accent"].forEach((k) => th[k] ? document.documentElement.style.setProperty("--" + k, th[k]) : document.documentElement.style.removeProperty("--" + k));
-    document.documentElement.style.setProperty("--brand-font", th.font || "var(--serif)");
+    document.documentElement.style.setProperty("--brand-font", th.font || "var(--sans)");
     if (th.fontCss && !document.getElementById("brandFont")) {
       const l = document.createElement("link"); l.id = "brandFont"; l.rel = "stylesheet"; l.href = th.fontCss; document.head.appendChild(l);
     }
-    const ig = String(sh.instagram || "").replace(/^@/, "");
-    $("#shopInfo").innerHTML = [
+    const tag = sh.tagline && (sh.tagline[lang] || sh.tagline.fr);
+    // Bandeau du bas (comme « From Sarajevo, with love. ✦ Designed & produced in BiH. ») : uniquement des infos vraies de la boutique
+    const bits = [sh.delivery ? T().delivery : "", tag || ""].filter(Boolean);
+    $("#band").innerHTML = bits.map(esc).join(' <span aria-hidden="true">✦</span> ');
+    $("#band").hidden = !bits.length;
+    const info = [
       ig ? `<a href="https://www.instagram.com/${encodeURIComponent(ig)}/" target="_blank" rel="noopener">@${esc(ig)}</a>` : "",
       sh.delivery ? esc(T().delivery) : "",
       sh.address ? esc(sh.address) : "",
     ].filter(Boolean).join(" · ");
+    $("#shopInfo").innerHTML = info;
+    $("#menuInfo").innerHTML = info;
   }
   $$(".langs button").forEach((b) => b.addEventListener("click", () => {
     lang = b.dataset.lang;
@@ -51,86 +59,55 @@
     renderAll();
   }));
 
-  // ---------- onglets ----------
-  function show(v) {
-    view = v;
-    $$("#client .tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
-    $$(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
-    if (v === "rail") requestAnimationFrame(updateRail);
-    if (v === "runway") { lkCur = -1; requestAnimationFrame(updateLooks); }
-  }
-  $$("#client .tabs button").forEach((b) => b.addEventListener("click", () => { show(b.dataset.view); const t = $("main").getBoundingClientRect().top + scrollY - 90; if (scrollY > t) scrollTo({ top: Math.max(0, t) }); }));
+  // ---------- menu ----------
+  const headH = () => $("#mmHead").getBoundingClientRect().height + ($("#mockBar").hidden ? 0 : $("#mockBar").getBoundingClientRect().height);
+  const goTo = (id) => { const el = document.getElementById(id); scrollTo({ top: el.getBoundingClientRect().top + scrollY - headH() + 1, behavior: "smooth" }); };
+  const menu = (open) => { $("#menu").hidden = !open; $("#menuBtn").classList.toggle("on", open); };
+  $("#menuBtn").addEventListener("click", () => menu($("#menu").hidden));
+  $$("#menu [data-go]").forEach((b) => b.addEventListener("click", () => { menu(false); goTo(b.dataset.go); }));
+  $("#shopBtn").addEventListener("click", () => goTo("sec-shop"));
+  $("#exploreBtn").addEventListener("click", () => goTo("sec-looks"));
 
-  function chips(el, current, onPick) {
-    const cats = ["all", ...new Set(sold().map((i) => i.cat))];
-    el.innerHTML = cats.map((c) => `<button class="chip ${c === current ? "on" : ""}" data-c="${c}">${esc(T().cats[c] || c)}</button>`).join("");
-    $$(".chip", el).forEach((b) => b.addEventListener("click", () => onPick(b.dataset.c)));
-  }
-
-  // ---------- le portant ----------
-  let railItems = [];
+  // ---------- 1. le portant ----------
+  const HANGER = `<svg class="hanger" viewBox="0 0 120 54" aria-hidden="true"><path d="M60 3 q10 0 10 10 q0 8-10 10 v8" fill="none" stroke="#a3a3a3" stroke-width="3" stroke-linecap="round"/><path d="M7 49 Q60 22 113 49" fill="none" stroke="#b9875a" stroke-width="7" stroke-linecap="round"/><path d="M7 49 Q60 22 113 49" fill="none" stroke="#d6a879" stroke-width="2" stroke-linecap="round" transform="translate(0 -2)"/></svg>`;
+  const CLIP = (h) => `<svg class="clipper" viewBox="0 0 40 ${h}" aria-hidden="true"><path d="M20 3 q8 0 8 8 q0 6-8 8 v${h - 33}" fill="none" stroke="#a3a3a3" stroke-width="2.4" stroke-linecap="round"/><rect x="12" y="${h - 16}" width="16" height="14" rx="2" fill="#2a2a2a"/></svg>`;
+  let railItems = [], current = -1, lastX = null;
+  const springs = new Map();
   function renderRail() {
-    chips($("#railCats"), railCat, (c) => { railCat = c; renderRail(); $("#rail").scrollTo({ left: 0 }); });
-    railItems = sold().filter((i) => railCat === "all" || i.cat === railCat);
-    $("#rail").innerHTML = railItems.map((it, n) => `
-      <div class="hang" data-id="${it.id}" data-n="${n}">
-        <div class="pivot">
-          ${it.photo && !it.cutout || it.noHook
-            ? `<svg class="clip" viewBox="0 0 60 64" aria-hidden="true"><path d="M30 3 q9 0 9 9 q0 7-9 9 v${it.cutout ? 28 : 22}" fill="none" stroke="#8a8a8a" stroke-width="2.2" stroke-linecap="round"/><rect x="21" y="${it.cutout ? 46 : 40}" width="18" height="${it.cutout ? 14 : 18}" rx="2" fill="#2b2b2b"/></svg>`
-            : `<svg class="hook" viewBox="0 0 60 40" aria-hidden="true"><path d="M30 3 q9 0 9 9 q0 7-9 9 v4 M4 38 L30 24 L56 38" fill="none" stroke="#8a8a8a" stroke-width="2.2" stroke-linecap="round"/></svg>`}
-          <div class="turn ${it.photo && !it.cutout ? "photo" : ""} ${it.cutout ? "cut" : ""}">
-            ${it.isNew ? `<span class="badge">${esc(T().new)}</span>` : ""}
-            <div class="garment">${Store.visual(it)}</div>
-          </div>
-        </div>
-      </div>`).join("") || `<p class="empty">${esc(T().empty)}</p>`;
-    $$("#rail .hang").forEach((h) => h.addEventListener("click", () => {
-      const rect = h.getBoundingClientRect();
-      const stage = $("#rail").getBoundingClientRect();
-      const centred = Math.abs(rect.left + rect.width / 2 - (stage.left + stage.width / 2)) < rect.width / 3;
-      if (centred) {
-        // l'article fait un tour sur son cintre, puis sa fiche s'ouvre
-        const t = $(".garment", h); t.classList.remove("twirl"); void t.offsetWidth; t.classList.add("twirl");
-        setTimeout(() => openItem(h.dataset.id), 420);
-      } else h.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    railItems = sold();
+    $("#rail").innerHTML = railItems.map((it, n) => {
+      const garment = it.cutout && !it.noHook; // vrai vêtement détouré : cintre en bois, sinon pince
+      return `<div class="mm-hang ${garment ? "g" : it.cutout ? "obj" : "pc"}" data-n="${n}" data-id="${it.id}">
+        <div class="mm-pivot">${garment ? HANGER : CLIP(it.cutout ? 56 : 44)}
+          <div class="mm-turn">${it.isNew ? `<span class="badge">${esc(T().new)}</span>` : ""}<div class="garment">${Store.visual(it)}</div></div>
+        </div></div>`;
+    }).join("") || `<p class="empty">${esc(T().empty)}</p>`;
+    $$("#rail .mm-hang").forEach((h) => h.addEventListener("click", () => {
+      if (Number(h.dataset.n) === current) openItem(h.dataset.id);
+      else h.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
     }));
+    current = -1;
     requestAnimationFrame(updateRail);
   }
-
-  // Chaque cintre a son propre ressort : le glissé lui donne une impulsion, plus forte au centre.
-  let current = -1, lastX = null;
-  const springs = new Map();
   function updateRail() {
-    const rail = $("#rail");
-    const hangs = $$(".hang", rail);
-    if (!hangs.length || view !== "rail") return;
-    const r = rail.getBoundingClientRect();
-    const mid = r.left + r.width / 2;
-    let best = 0, bestD = Infinity;
+    const rail = $("#rail"), hangs = $$(".mm-hang", rail);
+    if (!hangs.length) return;
+    const r = rail.getBoundingClientRect(), mid = r.left + r.width / 2;
+    const x0 = hangs[0].getBoundingClientRect().left, dx = lastX === null ? 0 : x0 - lastX;
+    lastX = x0;
+    let best = 0, bestD = Infinity, moving = false;
     hangs.forEach((h, n) => {
       const hr = h.getBoundingClientRect();
-      const d = (hr.left + hr.width / 2 - mid) / hr.width; // en largeurs d'article
-      const a = Math.min(Math.abs(d), 3);
-      const turn = $(".turn", h);
-      // L'article au centre s'avance et se met de face ; les autres tournent et reculent.
-      const ease = Math.min(Math.abs(d), 1);
-      turn.style.transform = `translateZ(${-ease * 70}px) rotateY(${(Math.sign(-d) * ease * 72).toFixed(1)}deg) scale(${1 - ease * 0.12})`;
-      h.style.opacity = String(1 - Math.max(0, Math.min(a, 4) - 1) * 0.18);
-      h.style.zIndex = String(100 - Math.round(a * 10));
+      const d = (hr.left + hr.width / 2 - mid) / hr.width, e = Math.min(Math.abs(d), 1);
+      // de face au centre, de profil sur les côtés (comme les vêtements suspendus de Molimao)
+      $(".mm-turn", h).style.transform = `rotateY(${(-Math.sign(d) * e * 62).toFixed(1)}deg) scale(${(1 - e * 0.3).toFixed(3)})`;
+      h.style.zIndex = String(100 - Math.round(Math.abs(d) * 10));
       if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = n; }
-    });
-    const x = hangs[0].getBoundingClientRect().left;
-    const dx = lastX === null ? 0 : x - lastX;
-    lastX = x;
-    let moving = false;
-    hangs.forEach((h, n) => {
       const sp = springs.get(h) || { a: 0, v: 0 };
-      const hr = h.getBoundingClientRect();
-      const d = Math.abs((hr.left + hr.width / 2 - mid) / hr.width);
-      sp.v += dx * (0.07 / (1 + d * 0.6)) - sp.a * (0.09 + (n % 3) * 0.012); // raideur un peu différente par cintre
-      sp.v *= 0.9; sp.a = Math.max(-18, Math.min(18, sp.a + sp.v));
+      sp.v += dx * (0.06 / (1 + Math.abs(d) * 0.6)) - sp.a * (0.09 + (n % 3) * 0.012);
+      sp.v *= 0.9; sp.a = clamp(sp.a + sp.v, -16, 16);
       springs.set(h, sp);
-      $(".pivot", h).style.transform = `rotateZ(${sp.a.toFixed(2)}deg)`;
+      $(".mm-pivot", h).style.transform = `rotateZ(${sp.a.toFixed(2)}deg)`;
       if (Math.abs(sp.a) > 0.05 || Math.abs(sp.v) > 0.05) moving = true;
     });
     if (best !== current) {
@@ -140,91 +117,135 @@
       $("#railName").textContent = it.name;
       $("#railPrice").textContent = Store.price(data, it.price);
       $("#railCount").textContent = `${String(best + 1).padStart(2, "0")} / ${String(railItems.length).padStart(2, "0")}`;
-      const info = $(".rail-info"); info.classList.remove("swap"); void info.offsetWidth; info.classList.add("swap");
+      const info = $("#railInfo"); info.classList.remove("swap"); void info.offsetWidth; info.classList.add("swap");
     }
     if (moving || dx) requestAnimationFrame(updateRail);
   }
   $("#rail").addEventListener("scroll", () => requestAnimationFrame(updateRail), { passive: true });
-  window.addEventListener("resize", () => requestAnimationFrame(updateRail));
-  $("#railView").addEventListener("click", () => railItems[current] && openItem(railItems[current].id));
-  const railGo = (k) => { const h = $$("#rail .hang")[Math.max(0, Math.min(railItems.length - 1, current + k))]; h && h.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); };
+  const railGo = (k) => { const h = $$("#rail .mm-hang")[clamp(current + k, 0, railItems.length - 1)]; h && h.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); };
   $("#railPrev").addEventListener("click", () => railGo(lang === "ar" ? 1 : -1));
   $("#railNext").addEventListener("click", () => railGo(lang === "ar" ? -1 : 1));
 
-  // ---------- les looks : la tenue du centre est nette, les autres reculent dans le flou ----------
-  let lkList = [], lkCur = -1;
-  function renderLooks() {
-    lkList = data.outfits.map((o) => ({ o, st: Store.outfitState(data, o) })).filter((x) => x.st.visible);
-    $("#looks").innerHTML = lkList.map(({ o, st }, i) => `<div class="lk" data-i="${i}">${lookHTML(o, st)}</div>`).join("")
-      || `<p class="empty">${esc(T().empty)}</p>`;
-    $$("#looks .pin").forEach((b) => b.addEventListener("click", (e) => {
-      e.stopPropagation();
-      if (b.closest(".lk").classList.contains("centre")) openItem(b.dataset.id);
-    }));
-    $$("#looks .lk").forEach((el) => el.addEventListener("click", () => {
-      if (el.classList.contains("centre")) openLook(lkList[el.dataset.i].o.id);
-      else el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
-    }));
-    lkCur = -1;
-    requestAnimationFrame(updateLooks);
-  }
-  function updateLooks() {
-    const box = $("#looks"), els = $$(".lk", box);
-    if (!els.length || view !== "runway") return;
-    const r = box.getBoundingClientRect(), mid = r.left + r.width / 2;
-    let best = 0, bestD = Infinity;
-    els.forEach((el, n) => {
-      const er = el.getBoundingClientRect();
-      const d = (er.left + er.width / 2 - mid) / er.width, a = Math.min(Math.abs(d), 2);
-      const inner = el.firstElementChild;
-      inner.style.transform = `translateZ(${-a * 120}px) rotateY(${Math.max(-30, Math.min(30, -d * 22))}deg) scale(${1 - Math.min(a, 1) * 0.2})`;
-      inner.style.filter = `blur(${(Math.min(a, 1.6) * 3.2).toFixed(1)}px) saturate(${1 - Math.min(a, 1) * 0.35})`;
-      el.style.opacity = String(1 - Math.min(a, 1.6) * 0.32);
-      if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = n; }
-    });
-    if (best === lkCur) return;
-    lkCur = best;
-    els.forEach((el, n) => el.classList.toggle("centre", n === best));
-    const { o, st } = lkList[best];
-    const ok = st.pieces.filter(Store.available);
-    const info = $(".lk-info");
-    info.classList.remove("swap"); void info.offsetWidth; info.classList.add("swap");
-    $("#lkTitle").textContent = o.title;
-    $("#lkMeta").textContent = `${ok.length} ${T().pieces} · ${Store.price(data, Store.total(ok))}`;
-    $("#lkCount").textContent = `${String(best + 1).padStart(2, "0")} / ${String(lkList.length).padStart(2, "0")}`;
-    $("#lkPieces").innerHTML = st.pieces.map((p) => `
-      <button class="lk-piece ${Store.available(p) ? "" : "gone"}" data-id="${p.id}" ${Store.available(p) ? "" : "disabled"}>
-        <span class="th">${Store.visual(p)}</span><b>${esc(p.name)}</b><small>${Store.available(p) ? Store.price(data, p.price) : esc(T().soldOut)}</small>
+  // ---------- 2. la file de looks ----------
+  const K = 95, C = 2 * Math.sqrt(K); // ressort à amortissement critique : il rejoint la cible sans la dépasser
+  const cz = { list: [], pos: 0, vel: 0, raf: 0, last: 0, front: -1 };
+  function renderLine() {
+    cz.list = data.outfits.map((o) => ({ o, st: Store.outfitState(data, o) })).filter((x) => x.st.visible);
+    $("#czSub").textContent = T().czSub(cz.list.length);
+    $("#czStage").innerHTML = cz.list.map(({ o }, i) => `
+      <button class="cz-card ${o.model ? "model" : "photo"}" data-i="${i}" aria-label="${esc(o.title)}">
+        <img src="${o.model || o.photo}" alt="" draggable="false"><i class="cz-floor"></i>
       </button>`).join("");
-    $$("#lkPieces .lk-piece").forEach((b) => b.addEventListener("click", () => openItem(b.dataset.id)));
+    $$("#czStage .cz-card").forEach((c) => c.addEventListener("click", () => {
+      const i = Number(c.dataset.i);
+      if (i === cz.front) openLookView(cz.list[i].o.id);
+      else scrollLineTo(i);
+    }));
+    cz.front = -1;
+    layoutLine(); kickLine();
   }
-  $("#looks").addEventListener("scroll", () => requestAnimationFrame(updateLooks), { passive: true });
-  $("#lkAll").addEventListener("click", () => lkList[lkCur] && openOutfit(lkList[lkCur].o.id));
-  window.addEventListener("resize", () => { lkCur = -1; requestAnimationFrame(updateLooks); });
+  function layoutLine() {
+    const n = Math.max(cz.list.length, 1), top = headH();
+    $("#czPin").style.top = top + "px";
+    $("#czPin").style.height = `calc(100svh - ${top}px)`;
+    $("#sec-looks").style.height = `calc(100svh - ${top}px + ${(n - 1) * 55}svh)`;
+  }
+  function lineSpan() { return $("#sec-looks").offsetHeight - $("#czPin").offsetHeight; }
+  function lineProgress() {
+    const span = lineSpan();
+    return span > 0 ? clamp((headH() - $("#sec-looks").getBoundingClientRect().top) / span, 0, 1) : 0;
+  }
+  function scrollLineTo(i) {
+    const top = $("#sec-looks").getBoundingClientRect().top + scrollY - headH();
+    scrollTo({ top: top + (i / Math.max(cz.list.length - 1, 1)) * lineSpan() + 2, behavior: "smooth" });
+  }
+  function kickLine() { if (!cz.raf) { cz.last = performance.now(); cz.raf = requestAnimationFrame(tickLine); } }
+  function tickLine(t) {
+    cz.raf = 0;
+    const n = cz.list.length;
+    if (!n) return;
+    const dt = Math.min(0.034, Math.max(0.001, (t - cz.last) / 1000)); cz.last = t;
+    const target = lineProgress() * (n - 1);
+    for (let k = 0; k < 2; k++) { const acc = K * (target - cz.pos) - C * cz.vel; cz.vel += acc * dt / 2; cz.pos += cz.vel * dt / 2; }
+    const st = $("#czStage"), W = st.clientWidth, H = st.clientHeight, rtl = lang === "ar" ? -1 : 1;
+    $$(".cz-card", st).forEach((c, i) => {
+      const k = i - cz.pos;
+      let x, y, s, blur, op;
+      if (k >= 0) { // la file recule en diagonale, vers le haut et le côté
+        x = k * 0.25 * W; y = -k * 0.07 * H; s = Math.max(0.36, 1 - k * 0.17); blur = Math.min(k * 2.2, 6); op = clamp(1 - Math.max(0, k - 3) * 0.7, 0, 1);
+      } else {         // le look passé sort par l'avant
+        x = k * 0.8 * W; y = -k * 0.03 * H; s = 1 - k * 0.12; blur = Math.min(-k * 4, 8); op = clamp(1 + k * 1.6, 0, 1);
+      }
+      c.style.transform = `translate(-50%, 0) translate(${(x * rtl).toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)})`;
+      c.style.filter = blur > 0.15 ? `blur(${blur.toFixed(1)}px)` : "none";
+      c.style.opacity = op.toFixed(3);
+      c.style.zIndex = String(500 - Math.round(k * 10));
+      c.classList.toggle("front", Math.abs(k) < 0.5);
+    });
+    const f = clamp(Math.round(cz.pos), 0, n - 1);
+    if (f !== cz.front) {
+      cz.front = f;
+      const { o } = cz.list[f];
+      $("#czCount").textContent = T().lookOf(String(f + 1).padStart(2, "0"), String(n).padStart(2, "0"));
+      $("#czName").textContent = o.title;
+      const cap = $(".cz-cap"); cap.classList.remove("swap"); void cap.offsetWidth; cap.classList.add("swap");
+    }
+    if (Math.abs(target - cz.pos) > 0.0005 || Math.abs(cz.vel) > 0.0005) cz.raf = requestAnimationFrame(tickLine);
+  }
+  window.addEventListener("scroll", kickLine, { passive: true });
+  window.addEventListener("resize", () => { layoutLine(); kickLine(); current = -1; requestAnimationFrame(updateRail); });
 
-  // Une tenue en grand, avec ses points : on touche une pièce pour la voir seule.
-  function openLook(oid) {
+  // Le look de devant, ouvert : points numérotés sur la photo, la liste des pièces, le total.
+  function openLookView(oid) {
     const o = data.outfits.find((x) => x.id === oid);
     const st = Store.outfitState(data, o);
-    openSheet(`<div class="look-sheet">${lookHTML(o, st)}</div>
-      <div class="info">
-        <div class="row"><h2>${esc(o.title)}</h2><b class="price">${Store.price(data, Store.total(st.pieces.filter(Store.available)))}</b></div>
-        <p class="hint" style="text-align:start">${esc(T().tapPiece)}</p>
-        <button class="btn" id="lookAll">${esc(T().takeAll)}</button>
-      </div>`);
-    $$(".look-sheet .pin").forEach((b) => b.addEventListener("click", () => { closeSheet(); setTimeout(() => openItem(b.dataset.id), 280); }));
-    $("#lookAll").addEventListener("click", () => { closeSheet(); setTimeout(() => openOutfit(oid), 280); });
+    const ok = st.pieces.filter(Store.available);
+    const pieces = st.pieces.filter((p) => o.pins && o.pins[p.id]).concat(st.pieces.filter((p) => !(o.pins && o.pins[p.id])));
+    const box = $("#czOpen");
+    box.innerHTML = `
+      <button class="cz-close" aria-label="${esc(T().close)}">×</button>
+      <div class="cz-open-img"><div class="cz-frame">
+        <img src="${o.model || o.photo}" alt="">
+        ${pieces.map((p, n) => { const pin = o.pins && o.pins[p.id]; if (!pin) return "";
+          const gone = !Store.available(p);
+          return `<button class="cz-pin ${gone ? "gone" : ""} ${pin[0] > 0.6 ? "left" : ""}" style="left:${pin[0] * 100}%;top:${pin[1] * 100}%;--d:${0.35 + n * 0.08}s" data-id="${p.id}" ${gone ? "disabled" : ""}>
+            <b>${n + 1}</b><span>${esc(p.name)}</span></button>`; }).join("")}
+      </div></div>
+      <div class="cz-panel">
+        <div class="label">${esc(T().inLook)}</div>
+        <h3>${esc(o.title)}</h3>
+        <ol class="cz-list">${pieces.map((p, n) => { const gone = !Store.available(p);
+          return `<li><button data-id="${p.id}" ${gone ? "disabled" : ""} class="${gone ? "gone" : ""}"><b>${n + 1}</b><span class="th">${Store.visual(p)}</span>
+            <span class="nm">${esc(p.name)}<small>${gone ? esc(T().soldOut) : Store.price(data, p.price)}</small></span><i>›</i></button></li>`; }).join("")}</ol>
+        <div class="row total"><span>${esc(T().completeLook)}</span><b>${Store.price(data, Store.total(ok))}</b></div>
+        <button class="btn" id="czAll">${esc(T().takeAll)}</button>
+      </div>`;
+    box.hidden = false;
+    document.body.classList.add("noscroll");
+    requestAnimationFrame(() => box.classList.add("open"));
+    $$("[data-id]", box).forEach((b) => b.addEventListener("click", () => openItem(b.dataset.id)));
+    $(".cz-close", box).addEventListener("click", closeLookView);
+    $("#czAll").addEventListener("click", () => openOutfit(oid));
   }
+  function closeLookView() {
+    const box = $("#czOpen");
+    box.classList.remove("open");
+    document.body.classList.remove("noscroll");
+    setTimeout(() => { box.hidden = true; box.innerHTML = ""; }, 320);
+  }
+  const openLook = openLookView;
 
-  // ---------- les tenues ----------
-  const lookHTML = (o, st) => Store.lookHTML(o, st, T().soldOut);
-
-  // ---------- tout voir ----------
+  // ---------- 3. toute la boutique ----------
+  function chips(el, cur, onPick) {
+    const cats = ["all", ...new Set(sold().map((i) => i.cat))];
+    el.innerHTML = cats.map((c) => `<button class="chip ${c === cur ? "on" : ""}" data-c="${c}">${esc(T().cats[c] || c)}</button>`).join("");
+    $$(".chip", el).forEach((b) => b.addEventListener("click", () => onPick(b.dataset.c)));
+  }
   function renderGrid() {
-    chips($("#allCats"), allCat, (c) => { allCat = c; renderGrid(); });
+    chips($("#allCats"), allCat, (c) => { allCat = c; renderGrid(); reveal(); });
     const items = sold().filter((i) => allCat === "all" || i.cat === allCat);
     $("#grid").innerHTML = items.map((it) => `
-      <button class="card" data-id="${it.id}">
+      <button class="card ${it.cutout ? "cut" : ""}" data-id="${it.id}">
         ${it.isNew ? `<span class="badge">${esc(T().new)}</span>` : ""}
         <div class="garment">${Store.visual(it)}</div>
         <b>${esc(it.name)}</b><span>${Store.price(data, it.price)}</span>
@@ -349,7 +370,7 @@
       }
     });
     $$(".mini-looks button").forEach((b) => b.addEventListener("click", () => {
-      closeSheet(); setTimeout(() => openLook(b.dataset.o), 280);
+      closeSheet(); setTimeout(() => openLookView(b.dataset.o), 280);
     }));
   }
 
@@ -399,22 +420,20 @@
     });
   }
 
-  // ---------- tout ----------
+  // ---------- apparitions ----------
   const io = "IntersectionObserver" in window ? new IntersectionObserver((es) => es.forEach((e) => {
     if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
   }), { rootMargin: "0px 0px -8% 0px" }) : null;
   function reveal() {
-    $$("#grid .card").forEach((el, i) => {
-      el.classList.add("rv"); el.style.transitionDelay = `${(i % 4) * 70}ms`;
+    $$("#grid .card, .sec-title, .shop-block").forEach((el, i) => {
+      el.classList.add("rv"); el.style.transitionDelay = `${(i % 2) * 80}ms`;
       io ? io.observe(el) : el.classList.add("in");
     });
   }
 
   function renderAll() {
     applyLang();
-    current = -1;
-    renderRail(); renderLooks(); renderGrid(); reveal();
-    show(view);
+    renderRail(); renderLine(); renderGrid(); reveal();
   }
   // Le gérant modifie la boutique (ici ou dans un autre onglet) : le site suit en direct.
   const refresh = () => { data = Store.load(); renderAll(); };

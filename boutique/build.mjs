@@ -15,7 +15,7 @@ if (!shop || !existsSync(join(src, "data.js"))) {
 const out = join(here, "dist", shop);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, "data"), { recursive: true });
-for (const f of ["index.html", "app.css", "garments.js", "i18n.js", "store.js", "client.js", "editor.js"]) cpSync(join(here, "site", f), join(out, f));
+for (const f of ["index.html", "app.css", "vitrine.css", "garments.js", "i18n.js", "store.js", "client.js", "editor.js"]) cpSync(join(here, "site", f), join(out, f));
 cpSync(join(src, "data.js"), join(out, "data", "demo.js"));
 if (existsSync(join(src, "img"))) cpSync(join(src, "img"), join(out, "img"), { recursive: true });
 // Détourages (pipeline/isoler.py) : servis à côté des photos, en PNG transparent.
