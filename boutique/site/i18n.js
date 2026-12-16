@@ -1,7 +1,7 @@
 // Textes du site client en français, arabe et anglais. Les noms d'articles restent ceux du gérant.
 window.I18N = {
   fr: {
-    runway: "Le défilé", seeLook: "Voir la tenue", runwayHint: "Faites défiler pour tourner · touchez une tenue",
+    runway: "Les looks", seeLook: "Voir la tenue", runwayHint: "Glissez pour changer de look · touchez une pièce", inLook: "Dans ce look", onRail: "Sur le portant", shopBlock: "La boutique", prev: "Précédent", next: "Suivant",
     rail: "Le portant", outfits: "Les tenues", all: "Tout voir",
     swipe: "Glissez pour parcourir · touchez pour voir",
     tapPiece: "Touchez une pièce pour la voir seule",
@@ -20,7 +20,7 @@ window.I18N = {
     mockOrder: "Commande désactivée dans la maquette",
   },
   ar: {
-    runway: "العرض", seeLook: "شاهد الإطلالة", runwayHint: "مرّر للتدوير · المس إطلالة",
+    runway: "الإطلالات", seeLook: "شاهد الإطلالة", runwayHint: "اسحب لتغيير الإطلالة · المس قطعة", inLook: "في هذه الإطلالة", onRail: "على الرفّ", shopBlock: "المحل", prev: "السابق", next: "التالي",
     rail: "الرفّ", outfits: "الإطلالات", all: "عرض الكل",
     swipe: "اسحب للتصفح · المس للعرض",
     tapPiece: "المس قطعة لعرضها وحدها",
@@ -38,7 +38,7 @@ window.I18N = {
     mockOrder: "الطلب معطّل في النموذج",
   },
   en: {
-    runway: "The runway", seeLook: "See the look", runwayHint: "Scroll to turn · tap a look",
+    runway: "The looks", seeLook: "See the look", runwayHint: "Swipe to change look · tap a piece", inLook: "In this look", onRail: "On the rail", shopBlock: "The shop", prev: "Previous", next: "Next",
     rail: "The rail", outfits: "Outfits", all: "See all",
     swipe: "Swipe to browse · tap to explore",
     tapPiece: "Tap a piece to see it alone",

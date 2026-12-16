@@ -7,7 +7,7 @@
 
   let data = Store.load();
   let lang = localStorage.getItem("boutique:lang") || "fr";
-  let view = (data.outfits || []).length ? "runway" : "rail";
+  let view = "rail";
   let railCat = "all";
   let allCat = "all";
 
@@ -31,7 +31,7 @@
     const sh = data.shop;
     $("#cover").hidden = !sh.cover;
     if (sh.cover) $("#coverImg").src = sh.cover; // la façade montre déjà l'enseigne : pas de nom par-dessus
-    document.body.classList.toggle("has-cover", !!sh.cover);
+    $("#railCity").textContent = [sh.name, sh.city].filter(Boolean).join(" · ");
     const th = sh.theme || {};
     ["bg", "paper", "ink", "accent"].forEach((k) => th[k] ? document.documentElement.style.setProperty("--" + k, th[k]) : document.documentElement.style.removeProperty("--" + k));
     document.documentElement.style.setProperty("--brand-font", th.font || "var(--serif)");
@@ -57,9 +57,9 @@
     $$("#client .tabs button").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
     $$(".view").forEach((s) => s.classList.toggle("on", s.id === "v-" + v));
     if (v === "rail") requestAnimationFrame(updateRail);
-    if (v === "runway") { layoutRunway(); kickRunway(); }
+    if (v === "runway") { lkCur = -1; requestAnimationFrame(updateLooks); }
   }
-  $$("#client .tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.view)));
+  $$("#client .tabs button").forEach((b) => b.addEventListener("click", () => { show(b.dataset.view); const t = $("main").getBoundingClientRect().top + scrollY - 90; if (scrollY > t) scrollTo({ top: Math.max(0, t) }); }));
 
   function chips(el, current, onPick) {
     const cats = ["all", ...new Set(sold().map((i) => i.cat))];
@@ -75,8 +75,9 @@
     $("#rail").innerHTML = railItems.map((it, n) => `
       <div class="hang" data-id="${it.id}" data-n="${n}">
         <div class="pivot">
-          ${it.photo && !it.cutout ? `<svg class="clip" viewBox="0 0 60 44" aria-hidden="true"><path d="M30 2 q8 0 8 8 q0 6-8 8 v8" fill="none" stroke="#6d6458" stroke-width="2.4" stroke-linecap="round"/><rect x="18" y="26" width="24" height="16" rx="2" fill="#3b3833"/></svg>` : ""}
-          ${it.photo && !it.cutout || it.noHook ? "" : `<svg class="hook" viewBox="0 0 60 40" aria-hidden="true"><path d="M30 2 q8 0 8 8 q0 6-8 8 v6 M4 38 L30 24 L56 38" fill="none" stroke="#6d6458" stroke-width="2.4" stroke-linecap="round"/></svg>`}
+          ${it.photo && !it.cutout || it.noHook
+            ? `<svg class="clip" viewBox="0 0 60 64" aria-hidden="true"><path d="M30 3 q9 0 9 9 q0 7-9 9 v${it.cutout ? 28 : 22}" fill="none" stroke="#8a8a8a" stroke-width="2.2" stroke-linecap="round"/><rect x="21" y="${it.cutout ? 46 : 40}" width="18" height="${it.cutout ? 14 : 18}" rx="2" fill="#2b2b2b"/></svg>`
+            : `<svg class="hook" viewBox="0 0 60 40" aria-hidden="true"><path d="M30 3 q9 0 9 9 q0 7-9 9 v4 M4 38 L30 24 L56 38" fill="none" stroke="#8a8a8a" stroke-width="2.2" stroke-linecap="round"/></svg>`}
           <div class="turn ${it.photo && !it.cutout ? "photo" : ""} ${it.cutout ? "cut" : ""}">
             ${it.isNew ? `<span class="badge">${esc(T().new)}</span>` : ""}
             <div class="garment">${Store.visual(it)}</div>
@@ -112,8 +113,9 @@
       const a = Math.min(Math.abs(d), 3);
       const turn = $(".turn", h);
       // L'article au centre s'avance et se met de face ; les autres tournent et reculent.
-      turn.style.transform = `translateZ(${-a * 150}px) rotateY(${Math.max(-70, Math.min(70, -d * 42))}deg) scale(${1.08 - Math.min(a, 1) * 0.16})`;
-      h.style.opacity = String(1 - Math.min(a, 2.4) * 0.28);
+      const ease = Math.min(Math.abs(d), 1);
+      turn.style.transform = `translateZ(${-ease * 70}px) rotateY(${(Math.sign(-d) * ease * 72).toFixed(1)}deg) scale(${1 - ease * 0.12})`;
+      h.style.opacity = String(1 - Math.max(0, Math.min(a, 4) - 1) * 0.18);
       h.style.zIndex = String(100 - Math.round(a * 10));
       if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = n; }
     });
@@ -138,99 +140,67 @@
       $("#railName").textContent = it.name;
       $("#railPrice").textContent = Store.price(data, it.price);
       $("#railCount").textContent = `${String(best + 1).padStart(2, "0")} / ${String(railItems.length).padStart(2, "0")}`;
+      const info = $(".rail-info"); info.classList.remove("swap"); void info.offsetWidth; info.classList.add("swap");
     }
     if (moving || dx) requestAnimationFrame(updateRail);
   }
   $("#rail").addEventListener("scroll", () => requestAnimationFrame(updateRail), { passive: true });
   window.addEventListener("resize", () => requestAnimationFrame(updateRail));
   $("#railView").addEventListener("click", () => railItems[current] && openItem(railItems[current].id));
+  const railGo = (k) => { const h = $$("#rail .hang")[Math.max(0, Math.min(railItems.length - 1, current + k))]; h && h.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); };
+  $("#railPrev").addEventListener("click", () => railGo(lang === "ar" ? 1 : -1));
+  $("#railNext").addEventListener("click", () => railGo(lang === "ar" ? -1 : 1));
 
-  // ---------- le défilé : anneau 3D de tenues, piloté par le défilement ----------
-  let rwLooks = [], rwPos = 0, rwTarget = 0, rwFront = -1, rwRaf = 0;
-  function renderRunway() {
-    rwLooks = data.outfits.map((o) => ({ o, st: Store.outfitState(data, o) })).filter((x) => x.st.visible);
-    $("#rwStage").innerHTML = rwLooks.map(({ o, st }, i) => `
-      <button class="rw-card" data-i="${i}" aria-label="${esc(o.title)}">
-        ${o.photo ? `<img src="${o.photo}" alt="" draggable="false">` : lookHTML(o, st)}
-      </button>`).join("") + `<div class="rw-floor"></div>`;
-    $$("#rwStage .rw-card").forEach((c) => c.addEventListener("click", () => {
-      const i = Number(c.dataset.i);
-      if (i === rwFront) openLook(rwLooks[i].o.id);
-      else scrollRunwayTo(i);
+  // ---------- les looks : la tenue du centre est nette, les autres reculent dans le flou ----------
+  let lkList = [], lkCur = -1;
+  function renderLooks() {
+    lkList = data.outfits.map((o) => ({ o, st: Store.outfitState(data, o) })).filter((x) => x.st.visible);
+    $("#looks").innerHTML = lkList.map(({ o, st }, i) => `<div class="lk" data-i="${i}">${lookHTML(o, st)}</div>`).join("")
+      || `<p class="empty">${esc(T().empty)}</p>`;
+    $$("#looks .pin").forEach((b) => b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (b.closest(".lk").classList.contains("centre")) openItem(b.dataset.id);
     }));
-    rwFront = -1;
-    layoutRunway();
+    $$("#looks .lk").forEach((el) => el.addEventListener("click", () => {
+      if (el.classList.contains("centre")) openLook(lkList[el.dataset.i].o.id);
+      else el.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+    }));
+    lkCur = -1;
+    requestAnimationFrame(updateLooks);
   }
-  function layoutRunway() {
-    const n = Math.max(rwLooks.length, 1);
-    const tabs = $("#client .tabs"), bar = $("#mockBar");
-    const top = tabs.getBoundingClientRect().height + (bar.hidden ? 0 : bar.getBoundingClientRect().height);
-    $("#rwSticky").style.top = top + "px";
-    $("#rwSticky").style.height = `calc(100svh - ${top}px)`;
-    $("#runway").style.height = `calc(100svh - ${top}px + ${(n - 1) * 42}svh)`;
-  }
-  function runwayProgress() {
-    const r = $("#runway").getBoundingClientRect();
-    const sticky = $("#rwSticky").getBoundingClientRect();
-    const span = r.height - sticky.height;
-    return span > 0 ? Math.min(1, Math.max(0, (parseFloat($("#rwSticky").style.top) - r.top) / span)) : 0;
-  }
-  function scrollRunwayTo(i) {
-    const r = $("#runway").getBoundingClientRect();
-    const span = r.height - $("#rwSticky").getBoundingClientRect().height;
-    const n = Math.max(rwLooks.length - 1, 1);
-    window.scrollTo({ top: window.scrollY + r.top - parseFloat($("#rwSticky").style.top) + (i / n) * span, behavior: "smooth" });
-  }
-  function kickRunway() { if (!rwRaf) rwRaf = requestAnimationFrame(tickRunway); }
-  function tickRunway() {
-    rwRaf = 0;
-    if (view !== "runway" || !rwLooks.length) return;
-    const n = rwLooks.length;
-    rwTarget = runwayProgress() * (n - 1);
-    rwPos += (rwTarget - rwPos) * 0.14;                       // inertie
-    const W = $("#rwStage").clientWidth;
-    const R = Math.min(W * 0.62, 460);                        // rayon de l'anneau
-    const step = (2 * Math.PI) / Math.max(n, 5);
-    const t = performance.now() / 1000;
-    $$("#rwStage .rw-card").forEach((c, i) => {
-      const th = (i - rwPos) * step;
-      const x = Math.sin(th) * R, z = (Math.cos(th) - 1) * R;
-      const front = Math.max(0, Math.cos(th));
-      const bob = Math.sin(t * 1.6 + i) * 4 * front;           // la tenue de face « respire »
-      // Toujours face à la caméra (comme dans le modèle), légère rotation pour la profondeur
-      c.style.transform = `translate3d(${x}px, ${bob}px, ${z}px) rotateY(${(-th * 18).toFixed(1)}deg)`;
-      c.style.zIndex = String(1000 + Math.round(z));
-      c.style.opacity = String(Math.cos(th) < -0.2 ? 0 : 0.25 + 0.75 * front);
-      c.classList.toggle("front", Math.abs(i - rwPos) < 0.5);
+  function updateLooks() {
+    const box = $("#looks"), els = $$(".lk", box);
+    if (!els.length || view !== "runway") return;
+    const r = box.getBoundingClientRect(), mid = r.left + r.width / 2;
+    let best = 0, bestD = Infinity;
+    els.forEach((el, n) => {
+      const er = el.getBoundingClientRect();
+      const d = (er.left + er.width / 2 - mid) / er.width, a = Math.min(Math.abs(d), 2);
+      const inner = el.firstElementChild;
+      inner.style.transform = `translateZ(${-a * 120}px) rotateY(${Math.max(-30, Math.min(30, -d * 22))}deg) scale(${1 - Math.min(a, 1) * 0.2})`;
+      inner.style.filter = `blur(${(Math.min(a, 1.6) * 3.2).toFixed(1)}px) saturate(${1 - Math.min(a, 1) * 0.35})`;
+      el.style.opacity = String(1 - Math.min(a, 1.6) * 0.32);
+      if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = n; }
     });
-    const f = Math.min(n - 1, Math.max(0, Math.round(rwPos)));
-    if (f !== rwFront) {
-      rwFront = f;
-      const { o, st } = rwLooks[f];
-      const ok = st.pieces.filter(Store.available);
-      const info = $(".rw-info");
-      info.classList.remove("swap"); void info.offsetWidth; info.classList.add("swap");
-      $("#rwTitle").textContent = o.title;
-      $("#rwMeta").textContent = `${ok.length} ${T().pieces} · ${Store.price(data, Store.total(ok))}`;
-      $("#rwCount").textContent = `${String(f + 1).padStart(2, "0")} / ${String(n).padStart(2, "0")}`;
-    }
-    rwRaf = requestAnimationFrame(tickRunway);
+    if (best === lkCur) return;
+    lkCur = best;
+    els.forEach((el, n) => el.classList.toggle("centre", n === best));
+    const { o, st } = lkList[best];
+    const ok = st.pieces.filter(Store.available);
+    const info = $(".lk-info");
+    info.classList.remove("swap"); void info.offsetWidth; info.classList.add("swap");
+    $("#lkTitle").textContent = o.title;
+    $("#lkMeta").textContent = `${ok.length} ${T().pieces} · ${Store.price(data, Store.total(ok))}`;
+    $("#lkCount").textContent = `${String(best + 1).padStart(2, "0")} / ${String(lkList.length).padStart(2, "0")}`;
+    $("#lkPieces").innerHTML = st.pieces.map((p) => `
+      <button class="lk-piece ${Store.available(p) ? "" : "gone"}" data-id="${p.id}" ${Store.available(p) ? "" : "disabled"}>
+        <span class="th">${Store.visual(p)}</span><b>${esc(p.name)}</b><small>${Store.available(p) ? Store.price(data, p.price) : esc(T().soldOut)}</small>
+      </button>`).join("");
+    $$("#lkPieces .lk-piece").forEach((b) => b.addEventListener("click", () => openItem(b.dataset.id)));
   }
-  $("#rwOpen").addEventListener("click", () => rwLooks[rwFront] && openLook(rwLooks[rwFront].o.id));
-  // Glisser horizontalement sur la scène fait aussi tourner l'anneau.
-  (() => {
-    const st = $("#rwStage"); let sx = null, moved = 0;
-    st.addEventListener("pointerdown", (e) => { sx = e.clientX; moved = 0; });
-    st.addEventListener("pointermove", (e) => {
-      if (sx === null) return;
-      const dx = e.clientX - sx; sx = e.clientX; moved += Math.abs(dx);
-      if (moved > 6) window.scrollBy(0, -dx * 2.2 * (lang === "ar" ? -1 : 1));
-    });
-    ["pointerup", "pointercancel", "pointerleave"].forEach((ev) => st.addEventListener(ev, () => (sx = null)));
-    st.addEventListener("click", (e) => { if (moved > 10) { e.stopPropagation(); e.preventDefault(); } }, true);
-  })();
-  window.addEventListener("scroll", () => { if (view === "runway") kickRunway(); }, { passive: true });
-  window.addEventListener("resize", () => { layoutRunway(); kickRunway(); });
+  $("#looks").addEventListener("scroll", () => requestAnimationFrame(updateLooks), { passive: true });
+  $("#lkAll").addEventListener("click", () => lkList[lkCur] && openOutfit(lkList[lkCur].o.id));
+  window.addEventListener("resize", () => { lkCur = -1; requestAnimationFrame(updateLooks); });
 
   // Une tenue en grand, avec ses points : on touche une pièce pour la voir seule.
   function openLook(oid) {
@@ -248,24 +218,6 @@
 
   // ---------- les tenues ----------
   const lookHTML = (o, st) => Store.lookHTML(o, st, T().soldOut);
-
-  function renderOutfits() {
-    const list = data.outfits.map((o) => ({ o, st: Store.outfitState(data, o) })).filter((x) => x.st.visible);
-    $("#outfitList").innerHTML = list.map(({ o, st }) => {
-      const ok = st.pieces.filter(Store.available);
-      const total = Store.total(ok);
-      return `<article class="outfit" id="o-${o.id}">
-        ${lookHTML(o, st)}
-        <div class="outfit-meta">
-          <h3>${esc(o.title)}</h3>
-          <span>${ok.length} ${esc(T().pieces)} · ${Store.price(data, total)}</span>
-        </div>
-        <button class="btn" data-all="${o.id}">${esc(T().takeAll)}</button>
-      </article>`;
-    }).join("") || `<p class="empty">${esc(T().empty)}</p>`;
-    $$("#outfitList .pin").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); openItem(b.dataset.id); }));
-    $$("#outfitList [data-all]").forEach((b) => b.addEventListener("click", () => openOutfit(b.dataset.all)));
-  }
 
   // ---------- tout voir ----------
   function renderGrid() {
@@ -319,7 +271,7 @@
         ${it.video
           ? `<video id="spinVideo" src="${it.video}" muted playsinline preload="auto"></video>`
           : it.photo && !it.photoBack
-            ? `<div class="tilt ${it.cutout ? "cut" : ""}" id="tilt">${Store.visual(it)}<i class="sheen"></i></div>` // une seule photo : on l'incline en 3D
+            ? `<div class="tilt ${it.cutout ? "cut" : ""} ${it.noHook ? "land" : ""}" id="tilt">${Store.visual(it)}<i class="sheen"></i></div><i class="floor"></i>` // une seule photo : on la fait tourner au doigt
             : `<div class="spin" id="spin"><div class="face front">${Store.visual(it, "front")}</div><div class="face back">${Store.visual(it, "back")}</div></div>`}
         <p class="hint">${esc(T().turn)}</p>
       </div>
@@ -339,13 +291,15 @@
     const spin = $("#spin"), video = $("#spinVideo"), tilt = $("#tilt");
     let angle = 0, startX = null, startA = 0, tiltY = 0, tiltX = 0, startY = 0;
     const setTilt = (ry, rx) => {
-      tiltY = Math.max(-38, Math.min(38, ry)); tiltX = Math.max(-14, Math.min(14, rx));
+      const lim = it.cutout ? 78 : 38; // un détourage peut se mettre de profil, une photo s'incline seulement
+      tiltY = Math.max(-lim, Math.min(lim, ry)); tiltX = Math.max(-12, Math.min(12, rx));
       tilt.style.transform = `rotateY(${tiltY}deg) rotateX(${tiltX}deg)`;
+      viewer.style.setProperty("--fw", (0.55 + 0.45 * Math.cos(tiltY * Math.PI / 180)).toFixed(3));
       tilt.style.setProperty("--sx", `${50 + tiltY * 1.4}%`);
     };
     if (tilt) {
       viewer.addEventListener("pointerdown", (e) => { tilt.classList.add("held"); startX = e.clientX; startY = e.clientY; viewer.setPointerCapture(e.pointerId); });
-      viewer.addEventListener("pointermove", (e) => { if (startX !== null) setTilt((e.clientX - startX) * 0.35, -(e.clientY - startY) * 0.15); });
+      viewer.addEventListener("pointermove", (e) => { if (startX !== null) setTilt((e.clientX - startX) * (it.cutout ? 0.6 : 0.35), -(e.clientY - startY) * 0.12); });
       const rel = () => { startX = null; tilt.classList.remove("held"); setTilt(0, 0); };
       viewer.addEventListener("pointerup", rel); viewer.addEventListener("pointercancel", rel);
     }
@@ -395,8 +349,7 @@
       }
     });
     $$(".mini-looks button").forEach((b) => b.addEventListener("click", () => {
-      closeSheet(); show("outfits");
-      setTimeout(() => { const el = document.getElementById("o-" + b.dataset.o); el && el.scrollIntoView({ behavior: "smooth", block: "start" }); }, 280);
+      closeSheet(); setTimeout(() => openLook(b.dataset.o), 280);
     }));
   }
 
@@ -451,21 +404,16 @@
     if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
   }), { rootMargin: "0px 0px -8% 0px" }) : null;
   function reveal() {
-    $$("#outfitList .outfit, #grid .card").forEach((el, i) => {
+    $$("#grid .card").forEach((el, i) => {
       el.classList.add("rv"); el.style.transitionDelay = `${(i % 4) * 70}ms`;
       io ? io.observe(el) : el.classList.add("in");
     });
   }
-  window.addEventListener("scroll", () => {
-    const img = $("#coverImg"); if (!img || $("#cover").hidden) return;
-    const y = Math.min(window.scrollY, 600);
-    img.style.transform = `translateY(${y * 0.35}px) scale(${1 + y / 2400})`;
-  }, { passive: true });
 
   function renderAll() {
     applyLang();
     current = -1;
-    renderRunway(); renderRail(); renderOutfits(); renderGrid(); reveal();
+    renderRail(); renderLooks(); renderGrid(); reveal();
     show(view);
   }
   // Le gérant modifie la boutique (ici ou dans un autre onglet) : le site suit en direct.

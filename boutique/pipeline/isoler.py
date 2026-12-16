@@ -6,7 +6,7 @@ Segmentation SAM (rembg, local et gratuit) guidée par, pour chaque article :
   box : cadre autour de l'article (fractions 0 à 1 de la photo)
   pos : points sur l'article ; neg : points à exclure (montre, lunettes, main, autre pièce)
 Les trous laissés par un accessoire posé dessus (lunettes sur un pull) sont rebouchés avec
-la texture voisine, puis l'article est recadré au format des cases du site (10:13).
+la texture voisine, puis l'article est recadré au ras, avec une petite marge.
 Rien n'est inventé : c'est le vrai vêtement de la photo, détouré.
 """
 import json
@@ -81,13 +81,11 @@ for item_id, s in specs.items():
     rgba = np.dstack([rgb, alpha])
     ys, xs = np.where(alpha > 20)
     cut = Image.fromarray(rgba[ys.min():ys.max() + 1, xs.min():xs.max() + 1])
-    # format des cases du site : 10:13, centré, petite marge
+    # au ras de l'article, petite marge : le site le place lui-même (pendu sous la pince sur le portant, centré ailleurs)
     w, h = cut.size
-    pad = int(max(w, h) * 0.05)
-    Wc = max(w + 2 * pad, int((h + 2 * pad) * 10 / 13))
-    Hc = int(Wc * 13 / 10)
-    canvas = Image.new("RGBA", (Wc, Hc), (0, 0, 0, 0))
-    canvas.paste(cut, ((Wc - w) // 2, (Hc - h) // 2))
+    pad = int(max(w, h) * 0.03)
+    canvas = Image.new("RGBA", (w + 2 * pad, h + 2 * pad), (0, 0, 0, 0))
+    canvas.paste(cut, (pad, pad))
     if canvas.height > 1000:
         canvas = canvas.resize((round(canvas.width * 1000 / canvas.height), 1000), Image.LANCZOS)
     canvas.save(os.path.join(out_dir, item_id + ".png"), optimize=True)
