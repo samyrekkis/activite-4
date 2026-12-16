@@ -8,6 +8,9 @@
 //
 // Usage :
 //   node photo-ia.mjs <photo.jpg> [--dos <photo-dos.jpg>] [--id pull-ecru] [--video] [--sans-ia] [--out dossier]
+//                     [--quoi "the brown knit sweater"] [--pose cintre|pince]
+//   --quoi : l'article à garder quand la photo en montre plusieurs (tenue posée, main, fauteuil…)
+//   --pose : cintre (hauts, vestes, défaut) ou pince (pantalons, suspendus par la taille)
 // Clé : GEMINI_API_KEY (variable d'environnement ou fichier .env à la racine du dépôt).
 // Modèles : GEMINI_IMAGE_MODEL et GEMINI_VIDEO_MODEL (listes séparées par des virgules, essayées dans l'ordre).
 
@@ -20,7 +23,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const opt = (name) => { const i = args.indexOf(name); return i >= 0 ? args[i + 1] : undefined; };
-const used = new Set(["--dos", "--id", "--out"].flatMap((n) => { const i = args.indexOf(n); return i >= 0 ? [i, i + 1] : []; }));
+const used = new Set(["--dos", "--id", "--out", "--quoi", "--pose"].flatMap((n) => { const i = args.indexOf(n); return i >= 0 ? [i, i + 1] : []; }));
 const input = args.find((a, i) => !a.startsWith("--") && !used.has(i));
 if (!input || !existsSync(input)) {
   console.error("Usage : node photo-ia.mjs <photo.jpg> [--dos <photo>] [--id nom] [--video] [--sans-ia] [--out dossier]");
@@ -47,9 +50,14 @@ const run = (cmd, a) => {
   if (r.status !== 0) throw new Error(`${cmd} a échoué : ${r.stderr?.toString().slice(-400)}`);
 };
 
+const quoi = opt("--quoi");
+const HANG = {
+  cintre: "Show it hanging on a simple light wooden hanger, front view, centred and perfectly straight, the whole garment visible with some margin around it.",
+  pince: "Show it hanging full-length from a simple wooden trouser hanger with clips at the waistband, front view, legs straight down, centred, the whole garment visible with some margin around it.",
+}[opt("--pose") || "cintre"];
 const STUDIO_PROMPT = `Product photo for an online clothing store.
-Keep EXACTLY the same garment as in the photo: same colour and shade, same fabric and texture, same logos, prints, labels, buttons, zips, pockets, seams and proportions. Do not add, remove or "improve" any detail.
-Show it hanging on a simple light wooden hanger, front view, centred and perfectly straight, the whole garment visible with some margin around it.
+${quoi ? `The photo may show several items, hands or furniture: use ONLY ${quoi}. Ignore everything else. If part of it is hidden or folded, complete it plausibly in the same style, without inventing logos or prints.\n` : ""}Keep EXACTLY the same garment as in the photo: same colour and shade, same fabric and texture, same logos, prints, labels, buttons, zips, pockets, seams and proportions. Do not add, remove or "improve" any detail.
+${HANG}
 Seamless warm light-grey studio background (#ECE8E1), soft even daylight, a faint natural shadow. Vertical 3:4 framing.
 No person, no mannequin, no hands, no text, no watermark.`;
 
